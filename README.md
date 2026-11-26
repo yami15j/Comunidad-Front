@@ -12,7 +12,9 @@ El administrador puede escribir un tipo propio al crear o editar un programa. Lo
 
 El login incluye **¿Olvidaste tu contraseña?**. El usuario introduce su correo, abre el enlace enviado por Supabase y crea su nueva contraseña en `/recuperar-contrasena`. Después inicia sesión normalmente. El cambio solo se aplica a la identidad verificada por Supabase; no se solicita ni se acepta un identificador de otro usuario.
 
-En el backend, `FRONTEND_URL` indica el origen del frontend (por defecto `http://localhost:5174`). En Supabase Auth → URL Configuration, permitir `${FRONTEND_URL}/recuperar-contrasena` como Redirect URL. En producción usar el dominio HTTPS real y configurar el correo de Supabase para la entrega. Los enlaces vencidos requieren solicitar uno nuevo; la confirmación de envío no revela si un correo existe.
+En el backend, `FRONTEND_URL` indica el origen del frontend (por defecto `http://localhost:5174` solo en desarrollo). Para que el enlace funcione fuera de la computadora, publica el frontend en un dominio HTTPS y configura ese origen en `FRONTEND_URL` de la API. En Supabase Auth → URL Configuration, añade `${FRONTEND_URL}/recuperar-contrasena**` a las Redirect URLs y configura el correo de Supabase para la entrega. En el frontend publicado configura `VITE_API_URL` con la dirección HTTPS pública de la API y haz que el servidor entregue `index.html` para `/recuperar-contrasena`. Después solicita un enlace nuevo y pruébalo desde otro dispositivo. Los enlaces vencidos requieren solicitar uno nuevo; la confirmación de envío no revela si un correo existe.
+
+Para la plataforma publicada en Vercel, configura `FRONTEND_URL=https://comunidad-front.vercel.app` en el entorno de la API y autoriza `https://comunidad-front.vercel.app/recuperar-contrasena**` en Supabase. Tras actualizar la configuración, reinicia o despliega la API y solicita un enlace nuevo.
 
 1. Use Node.js 22 or newer and run `npm install` in this directory.
 2. Set `VITE_API_URL=http://localhost:3000` in a local `.env.local` if needed. The same address is the default. Never put server credentials or service keys in Vite variables.
