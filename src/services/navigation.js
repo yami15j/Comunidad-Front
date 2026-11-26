@@ -34,7 +34,7 @@ export const NAVIGATION = {
       label: "EXPLORAR",
       items: [
         { id: "library", label: "Biblioteca", icon: Library },
-        { id: "mentors", label: "Nuestros mentores", icon: GraduationCap },
+        { id: "mentors", label: "Mis mentores", icon: GraduationCap },
       ],
     },
     {

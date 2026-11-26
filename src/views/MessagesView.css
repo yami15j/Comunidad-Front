@@ -7,35 +7,50 @@
  .messages-page > header { @apply shrink-0 border-l-[3px] border-brand py-1 pl-4; }
  .messages-page > header h1 { @apply text-xl font-extrabold tracking-tight; }
  .messages-page > header p { @apply mt-1 text-xs leading-5 text-subtle; }
- .messages-layout { @apply grid min-h-0 flex-1 gap-4 overflow-hidden md:grid-cols-[230px_minmax(0,1fr)]; }
- .messages-contacts { @apply flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-3 shadow-panel; }
+ .messages-layout { @apply grid min-h-0 flex-1 gap-4 overflow-hidden md:grid-cols-[280px_minmax(0,1fr)]; }
+ .messages-layout--direct { @apply grid-cols-1 md:grid-cols-1; }
+ .messages-layout--direct .messages-conversation { @apply rounded-xl shadow-sm; }
+ .messages-layout--direct .messages-conversation-heading { @apply px-6 py-5; }
+ .messages-layout--direct .messages-conversation-heading h2 { @apply text-base; }
+ .messages-layout--direct .messages-log { @apply gap-4 px-5 py-6 sm:px-8; background-image: radial-gradient(circle, color-mix(in srgb, var(--color-brand) 13%, transparent) 1px, transparent 1px); background-size: 20px 20px; }
+ .messages-layout--direct .private-message { @apply max-w-[80%] px-5 py-4; }
+ .messages-layout--direct .private-message p { @apply text-sm; }
+ .messages-layout--direct .private-message--own { @apply border-brand-line bg-brand-soft; }
+ .messages-layout--direct .messages-compose { @apply gap-3 px-4 py-4; }
+ .messages-layout--direct .messages-compose textarea { @apply h-12 bg-elevated/50 px-5 text-sm; }
+ .messages-layout--direct .messages-compose .btn { @apply h-12 px-5; }
+ .messages-contacts { @apply flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-3 shadow-panel; }
  .messages-contacts-title { @apply shrink-0 px-1 pb-2 pt-1 text-sm font-bold tracking-tight; }
- .message-contact { @apply flex shrink-0 items-center gap-3 rounded-xl border border-transparent bg-surface p-3 text-left text-xs transition [overflow-wrap:anywhere] hover:border-brand-line focus-visible:outline-2 focus-visible:outline-brand; }
- .message-contact[aria-pressed=true] { @apply border-brand-line bg-brand-soft; }
- .messages-conversation { @apply flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-panel; }
- .messages-conversation-heading { @apply flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3; }
+ .messages-contact-search { @apply mb-2 flex shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-subtle focus-within:border-brand; }
+ .messages-contact-search input { @apply min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-xs text-ink outline-none focus:ring-0; }
+ .message-contact { @apply flex shrink-0 items-center gap-3 rounded-lg border-l-[3px] border-transparent bg-surface p-3 text-left text-xs transition [overflow-wrap:anywhere] hover:bg-elevated focus-visible:outline-2 focus-visible:outline-brand; }
+ .message-contact[aria-pressed=true] { @apply border-l-brand bg-brand-soft; }
+ .messages-conversation { @apply flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel; }
+ .messages-conversation-heading { @apply flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-5 py-4; }
  .messages-conversation-heading h2 { @apply text-sm font-bold tracking-tight; }
  .messages-profile-button { @apply inline-flex items-center gap-1.5 rounded-full border border-brand-line bg-brand-soft px-3 py-2 text-[11px] font-semibold text-brand transition hover:border-brand; }
- .messages-day { @apply my-1 flex shrink-0 items-center gap-3 text-[9px] text-subtle before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line; }
+ .messages-day { @apply my-1 flex shrink-0 items-center justify-center text-[9px] text-subtle; }
  .messages-day span { @apply rounded-full bg-elevated px-3 py-1.5; }
  .messages-row { @apply flex shrink-0 items-start gap-2; }
  .messages-row--own { @apply flex-row-reverse; }
  .messages-conversation > [role=status], .messages-conversation > [role=alert] { @apply shrink-0 px-4 py-2 text-xs; }
- .messages-log { @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-elevated/30 p-4; }
+ .messages-log { @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-elevated/60 p-4 sm:p-5; }
  .messages-log > p { @apply m-auto px-4 py-6 text-center text-xs leading-6 text-subtle; }
- .private-message { @apply w-fit min-w-0 max-w-[85%] self-start rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3; }
- .private-message--own { @apply self-end rounded-tl-2xl rounded-tr-sm border-brand-line bg-brand-soft; }
+ .private-message { @apply w-fit min-w-0 max-w-[85%] self-start rounded-xl rounded-tl-sm border border-line bg-surface px-4 py-3 shadow-sm; }
+ .private-message--own { @apply self-end rounded-tl-xl rounded-tr-sm border-brand-line bg-brand-soft; }
  .private-message header { @apply flex flex-wrap items-center gap-2 text-[11px]; }
  .private-message p { @apply my-2 whitespace-pre-wrap text-xs leading-6 [overflow-wrap:anywhere]; }
  .private-message time { @apply block text-right text-[9px] text-subtle; }
- .messages-compose { @apply flex shrink-0 items-center gap-3 border-t border-line bg-elevated/20 p-3 sm:p-4; }
+ .messages-compose { @apply flex shrink-0 items-center gap-3 border-t border-line bg-surface p-3; }
  .messages-compose label { @apply flex min-w-0 flex-1 flex-col gap-1.5 text-[11px] font-semibold text-muted; }
- .messages-compose textarea { @apply h-14 min-h-0 w-full resize-none overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface px-4 py-4 text-xs font-normal text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/10; }
- .messages-compose .btn { @apply size-12 min-h-0 shrink-0 rounded-full p-0 text-xs; }
+ .messages-compose textarea { @apply h-11 min-h-0 w-full resize-none overflow-y-auto overscroll-contain rounded-full border border-line bg-surface px-4 py-3 text-xs font-normal text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/10; }
+ .messages-compose .btn { @apply h-11 min-h-0 shrink-0 gap-2 rounded-full px-4 text-xs; }
  .messages-empty { @apply m-auto p-5 text-center text-xs leading-6 text-subtle; }
  @media (max-width: 767px) {
   .messages-layout { @apply grid-rows-[auto_minmax(0,1fr)] gap-2; }
-  .messages-contacts { @apply max-h-24 flex-row overflow-x-auto; }
+  .messages-layout--direct { @apply grid-rows-[minmax(0,1fr)]; }
+  .messages-contacts { @apply max-h-32 flex-row flex-wrap overflow-y-auto; }
+  .messages-contact-search { @apply mb-0 w-full; }
   .messages-contacts-title { @apply sr-only; }
   .message-contact { @apply max-w-52 gap-1 px-3 py-2; }
   .messages-compose { @apply gap-2 p-2; }

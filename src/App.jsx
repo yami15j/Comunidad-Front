@@ -146,6 +146,7 @@ export function App() {
   const courseOpenGeneration = useRef(0);
   const resourceJob = useRef(null);
   const mentorDataRevision = useRef(0);
+  const recordingDeleteRevision = useRef(0);
 
   // Auth & Multi-Role State
   const [isAuthenticated, setIsAuthenticated] = useState(hasSession);
@@ -402,7 +403,11 @@ export function App() {
           setCurrentRole(account.role); setCurrentView(homeViewForRole(account.role));
           localStorage.setItem("traction_auth_role", account.role); return;
         }
-        const [dashboard, videos, sessions] = await Promise.all([api.dashboard.student(options), api.videos.list(options), api.liveSessions.list(options)]);
+        const dashboard = await api.dashboard.student(options);
+        if (controller.signal.aborted || generation !== authGeneration.current || revision !== studentDataRevision.current) return;
+        const freshMentors = (dashboard.mentors || []).map(adaptMentor);
+        setMentors(previous => JSON.stringify(previous) === JSON.stringify(freshMentors) ? previous : freshMentors);
+        const [videos, sessions] = await Promise.all([api.videos.list(options), api.liveSessions.list(options)]);
         if (controller.signal.aborted || generation !== authGeneration.current) return;
         const snapshot = studentAccessSnapshot({ dashboard, videos, sessions });
         if (revision !== studentDataRevision.current) return;
@@ -412,7 +417,6 @@ export function App() {
         setCourses(previous => preserve(previous, freshCourses));
         setReplays(previous => preserve(previous, snapshot.videos.map(video => adaptVideo(video, freshCourses))));
         setLiveClasses(previous => preserve(previous, snapshot.sessions.map(session => adaptLiveSession(session, freshCourses))));
-        setMentors(previous => preserve(previous, (dashboard.mentors || []).map(adaptMentor)));
         setLiveSessionModalData(current => current ? preserve(current, snapshot.sessions.find(session => session.id === current.id) ? adaptLiveSession(snapshot.sessions.find(session => session.id === current.id), freshCourses) : null) : current);
         setAnnouncements(previous => preserve(previous, dashboard.announcements || []));
         setUser(previous => preserve(previous, { ...previous, ...account, stats: { ...previous?.stats, ...dashboard.stats, totalHoursWatched: Number(((dashboard.stats?.totalMinutesLearned || 0) / 60).toFixed(1)) } }));
@@ -1201,6 +1205,7 @@ export function App() {
       <div
         className={`main-content-wrapper ${!isSidebarOpen ? "sidebar-collapsed" : ""} ${currentRole === "soporte" && currentView === "tickets" ? "support-fixed-workspace" : ""} ${currentView === "messages" ? "messages-workspace" : ""}`}
       >
+        <div aria-hidden="true" className="h-20 shrink-0" />
         <Header
           user={user}
           currentRole={currentRole}
@@ -1227,12 +1232,12 @@ export function App() {
         />
 
         <main
-          className="content-body view-enter"
+          className={`content-body ${currentView === "replays" ? "" : "view-enter"}`}
           id="main-content"
           key={currentView}
         >
           {liveSessionModalData && <LiveSessionModal fullPage isOpen onClose={() => setLiveSessionModalData(null)} liveClass={liveSessionModalData} />}
-          <div hidden={Boolean(liveSessionModalData)}>
+          <div hidden={Boolean(liveSessionModalData)} className={currentView === "messages" && !liveSessionModalData ? "flex min-h-0 flex-1 flex-col" : undefined}>
           {appError && (
             <div
               role="alert"
@@ -1324,6 +1329,7 @@ export function App() {
           )}
           {currentView === "live" && (
             <LiveClassesView
+              studentView={currentRole === "student"}
               initialTarget={notificationLiveTarget}
               courses={courses}
               replays={replays}
@@ -1359,6 +1365,7 @@ export function App() {
           )}
           {currentView === "replays" && (
             <ReplaysView
+              studentView={currentRole === "student"}
               onViewingChange={setIsWatchingReplay}
               compact={currentRole === "mentor"}
               replays={replays}
@@ -1383,6 +1390,7 @@ export function App() {
             <MentorsView
               mentors={mentors}
               courses={courses}
+              directProfile={currentRole === "student"}
               onSelectCourse={handleSelectCourse}
             />
           )}
@@ -1462,7 +1470,7 @@ export function App() {
             currentView === "admin-live" ||
             currentView === "admin-users") && (
             <AdminView
-              recordingsLibrary={<AdminRecordings recordings={replays} courses={courses} onPlay={video => api.videos.playback(video.id)} onRefresh={async () => { const generation = authGeneration.current; const videos = await api.videos.list(); if (generation === authGeneration.current) setReplays(videos.map(video => adaptVideo(video, courses))); }} />}
+              recordingsLibrary={<AdminRecordings recordings={replays} courses={courses} onPlay={video => api.videos.playback(video.id)} onDelete={async video => { const generation = authGeneration.current; await api.videos.remove(video.id); if (generation === authGeneration.current) { recordingDeleteRevision.current += 1; setReplays(rows => rows.filter(row => row.id !== video.id)); } }} onRefresh={async () => { const generation = authGeneration.current; const revision = recordingDeleteRevision.current; const videos = await api.videos.list(); if (generation === authGeneration.current && revision === recordingDeleteRevision.current) setReplays(videos.map(video => adaptVideo(video, courses))); }} />}
               recordingPanel={currentRole === "admin" && currentView === "admin-live" ? (
                 <RecordingUpload
                   showLinkEditor={false}

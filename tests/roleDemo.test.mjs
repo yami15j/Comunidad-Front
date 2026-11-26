@@ -370,6 +370,17 @@ test("trusted role badges and authenticated forum/chat interactions", async (t) 
         assert.match(container.textContent, /No tienes un mentor asignado/);
       },
     );
+    await t.test("students open their assigned mentor conversation directly", async () => {
+      const { MessagesView } = await server.ssrLoadModule("/src/views/MessagesView.jsx");
+      api.mentorChat.conversations = async () => [{ studentId: "student", mentorId: "mentor", name: "Mentora Ana", identityRole: "mentor" }];
+      const requested = [];
+      api.mentorChat.messages = async (studentId, mentorId) => { requested.push([studentId, mentorId]); return []; };
+      await mount(MessagesView, { user: { id: "student", role: "student" } });
+      assert.match(container.textContent, /Mentora Ana/);
+      assert.ok(container.querySelector('[aria-label="Mensaje"]'));
+      assert.equal(container.querySelector('aside[aria-label="Conversaciones"]'), null);
+      assert.deepEqual(requested, [["student", "mentor"]]);
+    });
     await t.test(
       "a poll started during send cannot overwrite the canonical sent message",
       async () => {
@@ -470,7 +481,7 @@ test("trusted role badges and authenticated forum/chat interactions", async (t) 
         await mount(MessagesView, {
           user: { id: "logout-account", role: "student" },
         });
-        await click("Assigned");
+        assert.match(container.textContent, /Assigned/);
         await React.act(async () =>
           root.render(React.createElement("p", null, "Signed out")),
         );

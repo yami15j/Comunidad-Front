@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { RoleBadge } from "../components/RoleBadge";
 import { Avatar, Dialog } from "../components/ui";
-import { Send, LockKeyhole, UserRound } from "lucide-react";
+import { Send, LockKeyhole, UserRound, Search } from "lucide-react";
 import { api } from "../services/api";
 import "./MessagesView.css";
 export function MessagesView({ user, initialContact = null }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const [contactSearch, setContactSearch] = useState("");
   const [contacts, setContacts] = useState([]),
     [selected, setSelected] = useState(null),
     [messages, setMessages] = useState([]);
@@ -16,6 +17,8 @@ export function MessagesView({ user, initialContact = null }) {
   const [draft, setDraft] = useState(""),
     [busy, setBusy] = useState(false),
     [revision, setRevision] = useState(0);
+  const isStudent = user.role === "student";
+  const directConversation = isStudent && contacts.length <= 1;
   const conversation = useRef(null),
     log = useRef(null),
     mutation = useRef(0);
@@ -41,7 +44,7 @@ export function MessagesView({ user, initialContact = null }) {
                 (current || (initial && initialContact)) &&
                 row.studentId === (current || initialContact).studentId &&
                 row.mentorId === (current || initialContact).mentorId,
-            ) || null,
+            ) || (isStudent && rows.length === 1 ? rows[0] : null),
         );
       } catch (failure) {
         if (!controller.signal.aborted) {
@@ -130,12 +133,7 @@ export function MessagesView({ user, initialContact = null }) {
   }
   return (
     <section className="messages-page">
-      <header>
-        <h1 className="text-2xl font-extrabold">{user.role === "student" ? "Chat con mi mentor" : "Chat con estudiantes"}</h1>
-        <p className="mt-2 text-sm text-subtle">
-          Conversación privada: solo tú y tu {user.role === "student" ? "mentor asignado" : "estudiante"} pueden leer estos mensajes.
-        </p>
-      </header>
+      {!isStudent && <header><h1 className="text-2xl font-extrabold">Chat con estudiantes</h1><p className="mt-2 text-sm text-subtle">Conversación privada: solo tú y tu estudiante pueden leer estos mensajes.</p></header>}
       {loading && <p role="status">Cargando contactos…</p>}
       {contactError && (
         <p role="alert">
@@ -155,10 +153,12 @@ export function MessagesView({ user, initialContact = null }) {
             : "No tienes estudiantes asignados."}
         </p>
       )}
-      <div className="messages-layout">
+      {(!isStudent || contacts.length > 0) && <div className={`messages-layout ${directConversation ? "messages-layout--direct" : ""}`}>
+        {!directConversation && (
         <aside aria-label="Conversaciones" className="messages-contacts">
           <h2 className="messages-contacts-title">{user.role === "student" ? "Mi mentor" : "Mis estudiantes"}</h2>
-          {contacts.map((contact) => (
+          <label className="messages-contact-search"><Search size={16} aria-hidden="true" /><input aria-label="Buscar conversación" type="search" placeholder="Buscar por nombre..." value={contactSearch} onChange={(event) => setContactSearch(event.target.value)} /></label>
+          {contacts.filter((contact) => (contact.name || "").toLocaleLowerCase().includes(contactSearch.trim().toLocaleLowerCase())).map((contact) => (
             <button
               key={`${contact.studentId}:${contact.mentorId}`}
               aria-pressed={pair === `${contact.studentId}:${contact.mentorId}`}
@@ -170,12 +170,13 @@ export function MessagesView({ user, initialContact = null }) {
             </button>
           ))}
         </aside>
+        )}
         <div className="messages-conversation">
           {!selected ? (
             <p className="messages-empty">Selecciona una conversación.</p>
           ) : (
             <>
-              <div className="messages-conversation-heading"><div className="flex min-w-0 items-center gap-3"><Avatar src={selected.avatarUrl || selected.avatar} name={selected.name} className="size-11 shrink-0" /><div className="min-w-0"><h2>{selected.name}</h2><span className="mt-1 flex items-center gap-1.5 text-[10px] text-subtle"><LockKeyhole size={11} />Conversación privada</span></div></div><button type="button" className="messages-profile-button" onClick={() => setProfileOpen(true)}><UserRound size={14} />Ver perfil</button></div>
+              <div className="messages-conversation-heading"><div className="flex min-w-0 items-center gap-3"><Avatar src={selected.avatarUrl || selected.avatar} name={selected.name} className="size-11 shrink-0" /><div className="min-w-0"><h2>{selected.name}</h2><span className="mt-1 flex items-center gap-1.5 text-[11px] text-subtle"><LockKeyhole size={12} />Conversación privada</span></div></div><button type="button" className="messages-profile-button" onClick={() => setProfileOpen(true)}><UserRound size={14} />Ver perfil</button></div>
               {reading && <p role="status">Cargando mensajes…</p>}
               {error && <p role="alert">{error}</p>}
               <div
@@ -239,13 +240,13 @@ export function MessagesView({ user, initialContact = null }) {
                   title="Enviar mensaje"
                   disabled={busy || !draft.trim()}
                 >
-                  <Send size={20} aria-hidden="true" /><span className="sr-only">Enviar mensaje</span>
+                  <Send size={16} aria-hidden="true" /><span className="hidden sm:inline">Enviar mensaje</span>
                 </button>
               </form>
             </>
           )}
         </div>
-      </div>
+      </div>}
       <Dialog open={profileOpen && Boolean(selected)} onClose={() => setProfileOpen(false)} title="Perfil del contacto" className="max-w-sm">
         {selected && <div className="flex flex-col items-center gap-3 py-3 text-center"><Avatar src={selected.avatarUrl || selected.avatar} name={selected.name} className="size-20" /><h2 className="text-base font-bold">{selected.name}</h2><RoleBadge role={selected.identityRole} /><p className="text-xs leading-6 text-subtle">{user.role === "student" ? "Tu mentor asignado para acompañarte en tu aprendizaje." : "Estudiante asignado a tu acompañamiento."}</p></div>}
       </Dialog>

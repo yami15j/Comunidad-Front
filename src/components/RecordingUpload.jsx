@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { recordingErrorMessage } from "../services/recordingFeedback";
 import { api } from "../services/api";
 import { MAX_VIDEO_BYTES, uploadVideoFile } from "../services/videoUpload";
+import { readFileVideoDuration } from "../services/videoDuration";
 export function RecordingUpload({
   courses,
   liveClasses,
@@ -65,6 +66,7 @@ export function RecordingUpload({
     }
     const aborter = new AbortController();
     controller.current = aborter;
+    const durationJob = readFileVideoDuration(file, aborter.signal);
     setBusy(true);
     setMessage("Preparando grabacion...");
     let id;
@@ -91,9 +93,12 @@ export function RecordingUpload({
         }
       });
       if (!current()) return;
+      const durationSeconds = await durationJob;
+      if (!current()) return;
       const completed = await api.videos.complete(id, {
         sizeBytes: file.size,
         mimeType: file.type,
+        ...(durationSeconds != null ? { durationSeconds } : {}),
       });
       if (!current()) return;
       onUploaded(completed);

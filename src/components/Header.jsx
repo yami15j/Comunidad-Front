@@ -93,7 +93,7 @@ export function Header({
     setMobileSearch(false);
   };
   return (
-    <header className="sticky top-0 z-30 flex h-20 min-w-0 items-center justify-between gap-3 border-b border-line/80 bg-surface/90 px-4 backdrop-blur-xl sm:px-6 lg:px-9 xl:px-10">
+    <header className={`fixed inset-x-0 top-0 z-30 flex h-20 min-w-0 items-center justify-between gap-3 border-b border-line/80 bg-surface/90 px-4 backdrop-blur-xl transition-[left] duration-300 sm:px-6 lg:px-9 xl:px-10 ${isSidebarOpen ? "lg:left-[280px]" : "lg:left-0"}`}>
       <div className="flex min-w-0 items-center gap-3">
         {!isSidebarOpen && <button
           className="icon-button size-10 shrink-0 rounded-xl border border-line bg-elevated text-muted"

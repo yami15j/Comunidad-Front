@@ -22,7 +22,6 @@ function date(value, options) {
     : parsed.toLocaleDateString("es-EC", options);
 }
 export function DashboardView({
-  user,
   courses = [],
   liveClasses = [],
   announcements = [],
@@ -63,25 +62,12 @@ export function DashboardView({
   const days = Math.floor(remaining / 86400000),
     hours = Math.floor(remaining / 3600000) % 24,
     minutes = Math.floor(remaining / 60000) % 60;
-  const firstName = user?.name?.trim().split(/\s+/)[0] || "estudiante";
   return (
     <div className="space-y-5">
 
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-7">
-      <section className="relative isolate overflow-hidden rounded-2xl border border-sky-900/30 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 px-4 py-4 text-white shadow-panel sm:px-6 sm:py-5">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full border-[45px] border-sky-400/5" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-24 size-64 rounded-full bg-sky-500/5 blur-2xl" />
-        <div className="relative flex flex-col justify-between gap-3 md:flex-row md:items-center">
-          <div className="max-w-xl">
-            <p className="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-300/15 bg-white/5 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-sky-200"><span className="size-1.5 rounded-full bg-sky-400" />TU ESPACIO DE APRENDIZAJE</p>
-            <h1 className="text-xl leading-tight font-extrabold tracking-tight text-white sm:text-2xl">Hola, {firstName}.<br /><span className="font-medium text-sky-200">Sigamos avanzando.</span></h1>
-            <p className="mt-2 max-w-xl text-[11px] leading-5 text-slate-300">Cada lección es un paso más. Aquí encontrarás tus programas, tu progreso y lo próximo en tu agenda.</p>
-          </div>
-          <button className="btn self-start shrink-0 !min-h-9 !rounded-lg !border-sky-400/30 !bg-sky-500 !px-3 !py-2 !text-[11px] !text-white shadow-lg shadow-sky-950/20 transition hover:!bg-sky-400 md:self-center" onClick={() => onNavigate("courses")}>Explorar mis programas<ArrowUpRight size={16} /></button>
-        </div>
-      </section>
           {activeCourse && (
             <section className="overflow-hidden rounded-xl border border-line bg-surface p-4 sm:p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
@@ -151,12 +137,14 @@ export function DashboardView({
               </button>
             </div>
             {courses.length ? (
-              <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>article]:min-w-0 [&>article]:max-w-none [&_article>div:first-child]:!h-24 [&_article>div:last-child]:!p-3 [&_article_h3]:!text-sm [&_article_h3]:!leading-5 [&_article_.btn]:!min-h-8 [&_article_.btn]:!py-1.5 [&_article_.btn]:!text-[10px] [&_article_.my-4]:!my-2 [&_article_.mb-3]:!mb-2 [&_article_.mt-3]:!mt-2 [&_article_p.leading-5]:!leading-4 [&_article_.space-y-3]:!space-y-2 [&_article_.pt-3]:!pt-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] items-stretch gap-3 [&>article]:min-w-0 [&>article]:max-w-none [&_article>div:first-child]:!h-20 [&_article>div:last-child]:!p-2.5 [&_article_h3]:!text-xs [&_article_h3]:!leading-5 [&_article_.btn]:!min-h-8 [&_article_.btn]:!py-1.5 [&_article_.btn]:!text-[10px] [&_article_.my-4]:!my-1.5 [&_article_.mb-3]:!mb-1.5 [&_article_.mt-3]:!mt-1.5 [&_article_p.leading-5]:!leading-4 [&_article_.space-y-3]:!space-y-1.5 [&_article_.pt-3]:!pt-1.5">
                 {courses.slice(0, 4).map((course) => (
                   <CourseCard
                     key={course.id}
                     course={course}
                     onSelect={onSelectCourse}
+                    showAccessDescription={false}
+                    compact
                   />
                 ))}
               </div>

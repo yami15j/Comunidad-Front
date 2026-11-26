@@ -242,9 +242,15 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: none;
   }
   body {
     @apply min-w-[320px] bg-canvas font-sans text-[14px] leading-relaxed text-ink antialiased;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: none;
   }
   button,
   a,

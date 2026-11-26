@@ -12,16 +12,20 @@ export function zoomLink(value) {
     return null;
   }
 }
+export function programGrouping(contentType) {
+  const value = String(contentType || "").trim();
+  const normalized = value.toLocaleLowerCase("es");
+  if (!value || normalized === "course" || normalized === "curso" || normalized === "cursos") return { type: "Cursos", label: "Curso", filterKey: "Cursos" };
+  if (normalized === "masterclass" || normalized === "masterclasses") return { type: "Masterclasses", label: "Masterclass", filterKey: "Masterclasses" };
+  if (["workshop", "taller", "talleres"].includes(normalized)) return { type: "Talleres", label: "Taller", filterKey: "Talleres" };
+  return { type: value, label: value, filterKey: `custom:${normalized}` };
+}
 export function libraryItems(courses, videos) {
   return [
     ...courses.filter(course => course.accessType !== "live").map((course) => ({
       ...course,
       key: "course-" + course.id,
-      type: /masterclass/i.test(course.contentType || course.category)
-        ? "Masterclasses"
-        : /taller|workshop/i.test(course.contentType || course.category)
-          ? "Talleres"
-          : "Cursos",
+      ...programGrouping(course.contentType || (/masterclass|taller|workshop/i.test(course.category || "") ? course.category : "")),
       course,
     })),
     ...videos

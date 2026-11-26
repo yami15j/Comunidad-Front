@@ -40,3 +40,13 @@ test("library exposes actual published materials, content types, and ready video
   assert.equal(items[2].resource.id, "r");
   assert.deepEqual(libraryItems([], []), []);
 });
+
+test("custom content types retain their label and remain distinct from recording filters", () => {
+  const items = libraryItems([{ id: "a", title: "Diplomado", contentType: "Diplomado", modules: [] }, { id: "b", title: "Otro", contentType: "diplomado", modules: [] }, { id: "c", title: "Tipo especial", contentType: "Grabaciones", modules: [] }], [{ id: "v", status: "ready" }]);
+  assert.equal(items[0].type, "Diplomado");
+  assert.equal(items[0].label, "Diplomado");
+  assert.equal(items[0].filterKey, items[1].filterKey);
+  assert.equal(items[2].filterKey, "custom:grabaciones");
+  assert.equal(items[3].type, "Grabaciones");
+  assert.equal(items[3].filterKey, undefined);
+});

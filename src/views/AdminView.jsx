@@ -2,6 +2,9 @@ import "./AdminView.css";
 import { api } from "../services/api";
 import { zoomLink } from "../services/studentContent";
 import { Avatar, Dialog } from "../components/ui";
+import { MiniClassCalendar } from "../components/MiniClassCalendar";
+import { AdminMonitoring } from "../components/AdminMonitoring";
+import { ContentTypeInput } from "../components/ContentTypeInput";
 import { CourseAssignmentsView } from "./CourseAssignmentsView";
 import React, { useState, useEffect } from "react";
 import {
@@ -21,6 +24,7 @@ import {
   X,
   TriangleAlert,
   GraduationCap,
+  CalendarDays,
 } from "lucide-react";
 
 function sessionCalendar(item) {
@@ -70,6 +74,8 @@ export function AdminView({
   const [deletingCourse, setDeletingCourse] = useState(false);
   const [deleteCourseError, setDeleteCourseError] = useState("");
   const [livePage, setLivePage] = useState(0);
+  const [liveSection, setLiveSection] = useState("classes");
+  const [recordingViewing, setRecordingViewing] = useState(false);
   const [liveSearch, setLiveSearch] = useState("");
   const [liveStatusFilter, setLiveStatusFilter] = useState("");
   const [editingLiveId, setEditingLiveId] = useState(null);
@@ -94,10 +100,17 @@ export function AdminView({
   };
 
   const activeTab = getInitialTab();
+  const [overviewNow, setOverviewNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (activeTab !== "overview") return;
+    const timer = setInterval(() => setOverviewNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, [activeTab]);
   const [courseSearch, setCourseSearch] = useState("");
   const [courseCategory, setCourseCategory] = useState("");
   const [showCreateCourseModal, setShowCreateCourseModal] = useState(false);
   const [showScheduleLiveModal, setShowScheduleLiveModal] = useState(false);
+  const [durationTouched, setDurationTouched] = useState(false);
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
   const [userToEdit, setUserToEdit] = useState(null);
@@ -134,7 +147,7 @@ export function AdminView({
   const [courseForm, setCourseForm] = useState({
     title: "",
     tagline: "",
-    category: "Ventas Estratégicas",
+    category: "",
     level: "Avanzado",
     docenteId: "",
     mentorName: "",
@@ -154,6 +167,7 @@ export function AdminView({
     meetingPasscode: "",
     category: "Ventas & Crecimiento",
   }));
+  const durationInvalid = String(liveForm.durationMinutes).trim() === "" || !Number.isInteger(Number(liveForm.durationMinutes)) || Number(liveForm.durationMinutes) < 15 || Number(liveForm.durationMinutes) > 480;
 
   const students = users.map((item) => ({
     id: item.id,
@@ -196,9 +210,9 @@ export function AdminView({
         title: courseForm.title.trim(),
         image: newCourseImage,
         tagline: courseForm.tagline,
-        category: courseForm.category,
+        category: courseForm.category.trim(),
         level: courseForm.level,
-        contentType: courseForm.contentType || "course",
+        contentType: courseForm.contentType?.trim() || "course",
         docenteId: courseForm.docenteId || undefined,
       });
       setShowCreateCourseModal(false);
@@ -215,6 +229,10 @@ export function AdminView({
   const handleScheduleLiveSubmit = async (event) => {
     event.preventDefault();
     if (academicSaving) return;
+    if (durationInvalid) {
+      setDurationTouched(true);
+      return;
+    }
     setAcademicSaving(true);
     setAcademicError("");
     try {
@@ -395,6 +413,10 @@ export function AdminView({
   const livePageCount = Math.max(1, Math.ceil(filteredLiveClasses.length / 8));
   const currentLivePage = Math.min(livePage, livePageCount - 1);
   const visibleLiveClasses = filteredLiveClasses.slice(currentLivePage * 8, (currentLivePage + 1) * 8);
+  const upcomingOverview = liveClasses.filter(item => {
+    const when = new Date(item.scheduledAt).getTime();
+    return Number.isFinite(when) && (item.effectiveStatus === "live" || (when >= overviewNow && item.effectiveStatus !== "ended" && item.status !== "ended"));
+  }).sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)).slice(0, 4);
 
   return (
     <div className="flex flex-col gap-5">
@@ -404,38 +426,8 @@ export function AdminView({
         <button type="button" aria-label="Cerrar notificaci?n" className="shrink-0 rounded-lg p-1 text-subtle transition hover:bg-elevated hover:text-ink" onClick={() => setUserActionSuccess("")}><X size={15} /></button>
       </div>}
       {activeTab !== "users" && !showCreateCourseModal && <>
-      {activeTab !== "courses" && activeTab !== "live" && <>
-      {/* Header del CMS */}
-      <div className="flex justify-between items-start flex-wrap gap-4">
-        <div className="border-l-[3px] border-brand py-1 pl-4 sm:pl-5">
-          <div className="flex items-center gap-2 [margin-bottom:6px]">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand">
-              <span>Panel administrativo</span>
-            </span>
-          </div>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">
-            {activeTab === "live" ? "Agenda de Clases en Vivo & Videoteca" : "Gestión Integral"}
-          </h1>
-          <p className="mt-2 max-w-xl text-xs leading-6 text-subtle">
-            {activeTab === "live" ? "Cada clase guarda su fecha y acceso a Zoom. Las grabaciones se publican por separado y pueden asociarse a esta clase." : "Administra tus programas, organiza las clases y acompaña el avance de la comunidad."}
-          </p>
-        </div>
-      </div>
-
-      </>}
-      {/* Métricas Globales del Negocio */}
-      {activeTab !== "courses" && activeTab !== "live" && <>
-      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4 [&_.stat-card]:!rounded-none [&_.stat-card]:!border-0 [&_.stat-card]:!border-l-2 [&_.stat-card]:!border-l-brand/20 [&_.stat-card]:!bg-transparent [&_.stat-card]:!shadow-none [&_.stat-card]:!px-3 [&_.stat-card]:!py-2 [&_.stat-value]:!text-brand [&_.stat-card>div]:flex [&_.stat-card>div]:w-full [&_.stat-card>div]:items-center [&_.stat-card>div]:gap-3 [&_.stat-value]:shrink-0 [&_.stat-value]:!text-xl [&_.stat-value]:!leading-none [&_.stat-value]:!tracking-tight [&_.stat-label]:!mt-0 [&_.stat-label]:!text-[10px] [&_.stat-label]:!leading-4">
-        <div className="stat-card"><div><div className="stat-value">{stats.activeStudents || 0}</div><div className="stat-label">Alumnos Activos</div></div></div>
-        <div className="stat-card"><div><div className="stat-value">{stats.totalMentors || 0}</div><div className="stat-label">Mentores Registrados</div></div></div>
-        <div className="stat-card"><div><div className="stat-value">{(stats.scheduledLiveSessions || 0) + (stats.activeLiveSessions || 0)}</div><div className="stat-label">Sesiones Próximas / En Vivo</div></div></div>
-        <div className="stat-card"><div><div className="stat-value">{stats.averageCompletionRate || 0}%</div><div className="stat-label">Progreso Académico Promedio</div></div></div>
-      </div>
-      </>}
-
-
       {/* Pestañas de Gestión (sincronizadas 100% con la barra lateral) */}
-      {activeTab !== "live" && activeTab !== "courses" && (
+      {activeTab !== "overview" && activeTab !== "live" && activeTab !== "courses" && (
       <div className="tabs-nav !gap-2 !rounded-none !border-0 !border-b !border-line !bg-transparent !p-0 [&_.tab-btn]:!rounded-none [&_.tab-btn]:!border-0 [&_.tab-btn]:!border-b-2 [&_.tab-btn]:!border-transparent [&_.tab-btn]:!px-3 [&_.tab-btn]:!py-3 [&_.tab-btn]:!text-[11px] [&_.tab-btn.active]:!border-brand [&_.tab-btn.active]:!bg-transparent [&_.tab-btn.active]:!text-brand [&_.tab-btn.active]:!shadow-none">
         <button
           className={`tab-btn ${activeTab === "overview" ? "active" : ""}`}
@@ -470,24 +462,15 @@ export function AdminView({
       {/* VISTA 1: PANEL GENERAL (OVERVIEW)                               */}
       {/* ============================================================== */}
       {activeTab === "overview" && !showCreateCourseModal && (
-        <div className="flex flex-col gap-6">
-          {/* Accesos Rápidos para Administrador */}
-          <section aria-label="Accesos rápidos">
-            <h3 className="mb-3 text-xs font-semibold text-subtle">Gestiona tu plataforma</h3>
-            <div className="grid gap-3 md:grid-cols-3">
-              {[
-                { tab: "courses", label: "Cursos y programas", description: "Organiza el contenido de tus cursos", count: stats.totalCourses ?? courses.length, unit: "cursos", color: "text-brand bg-brand-soft" },
-                { tab: "live", label: "Clases y grabaciones", description: "Agenda sesiones y publica videos", count: (stats.scheduledLiveSessions || 0) + (stats.activeLiveSessions || 0), unit: "sesiones", color: "text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300" },
-                { tab: "users", label: "Usuarios y permisos", description: "Administra estudiantes y accesos", count: stats.totalUsers ?? students.length, unit: "cuentas", color: "text-violet-700 bg-violet-50 dark:bg-violet-950/40 dark:text-violet-300" },
-              ].map(item => <button key={item.tab} type="button" onClick={() => handleTabChange(item.tab)} className="group rounded-xl border border-line bg-surface p-4 text-left transition hover:border-brand-line hover:shadow-sm focus-visible:outline-2 focus-visible:outline-brand"><div className="mb-3 flex items-center justify-between"><span className={"rounded-md px-2 py-1 text-[10px] font-semibold " + item.color}>{item.count} {item.unit}</span><ChevronRight size={15} className="text-subtle transition group-hover:translate-x-0.5 group-hover:text-brand" /></div><h4 className="text-sm font-bold text-ink">{item.label}</h4><p className="mt-1 text-[11px] leading-5 text-subtle">{item.description}</p></button>)}
-            </div>
-          </section>
-
+        <div className="space-y-6">
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand">Panel administrativo</p><h1 className="mt-2 text-xl font-bold tracking-tight text-ink sm:text-2xl">Vista general</h1><p className="mt-1 text-xs leading-5 text-subtle">Consulta la actividad reciente y las próximas clases de tu comunidad.</p></div>
+          <AdminMonitoring onNavigate={onNavigate} />
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
           {/* Actividad Reciente de la Escuela */}
-          <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-3">
-              <div className="flex items-center gap-2">
-              <Activity size={15} className="text-brand" />
+              <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><Activity size={17} /></span>
               <h3 className="text-sm font-bold tracking-tight text-ink">
                 Actividad reciente
               </h3>
@@ -530,6 +513,14 @@ export function AdminView({
               )}
             </div>
           </div>
+          <div className="min-w-0 space-y-5">
+          <MiniClassCalendar sessions={liveClasses} onOpenSession={setAccessSession} />
+          <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6" aria-label="Próximas clases">
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-3"><div className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><CalendarDays size={17} /></span><div><h2 className="text-sm font-bold text-ink">Próximas clases</h2><p className="mt-1 text-[10px] text-subtle">Agenda de la comunidad</p></div></div><button type="button" onClick={() => handleTabChange("live")} className="text-[11px] font-semibold text-brand hover:underline">Ver agenda</button></div>
+            {upcomingOverview.length ? <div className="divide-y divide-line">{upcomingOverview.map(session => { const when = new Date(session.scheduledAt); return <div key={session.id} className="flex items-center gap-3 py-3"><div className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-center text-brand"><span className="text-sm font-bold leading-none">{when.toLocaleDateString("es-EC", { day: "2-digit" })}<span className="mt-0.5 block text-[9px] font-semibold uppercase">{when.toLocaleDateString("es-EC", { month: "short" }).replace(".", "")}</span></span></div><div className="min-w-0 flex-1"><p className="break-words text-xs font-semibold leading-5 text-ink">{session.title}</p><p className="mt-1 text-[10px] text-subtle">{when.toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" })}{session.mentorName ? ` · ${session.mentorName}` : ""}</p></div>{session.effectiveStatus === "live" && <span className="shrink-0 rounded-full bg-brand-soft px-2 py-1 text-[9px] font-semibold text-brand">En vivo</span>}</div>; })}</div> : <div className="rounded-xl bg-elevated/40 px-4 py-6 text-center"><p className="text-xs font-semibold text-muted">No hay clases próximas</p><p className="mt-1 text-[11px] leading-5 text-subtle">Las clases programadas aparecerán aquí.</p></div>}
+          </section>
+          </div>
+          </div>
         </div>
       )}
 
@@ -544,7 +535,7 @@ export function AdminView({
 
             <button
               className="btn btn-primary !min-h-9 !rounded-xl !px-4 !py-2 !text-xs"
-              onClick={() => { setEditingCourse(null); setNewCourseImage(null); setAcademicError(""); setCourseForm({ title: "", tagline: "", category: "Ventas Estratégicas", level: "Avanzado", docenteId: "", contentType: "course" }); setShowCreateCourseModal(true); }}
+              onClick={() => { setEditingCourse(null); setNewCourseImage(null); setAcademicError(""); setCourseForm({ title: "", tagline: "", category: "", level: "Avanzado", docenteId: "", contentType: "course" }); setShowCreateCourseModal(true); }}
             >
               <Plus size={16} />
               <span>Crear nuevo curso</span>
@@ -593,10 +584,9 @@ export function AdminView({
       {/* ============================================================== */}
       {/* VISTA 3: GESTIÓN DE CLASES EN VIVO & REPLAYS                    */}
       {/* ============================================================== */}
-      {activeTab === "live" && !showCreateCourseModal && <p className="text-xs leading-5 text-subtle">Programa tus clases en vivo y comparte las grabaciones.</p>}
-      {activeTab === "live" && !showCreateCourseModal && recordingPanel}
-      {activeTab === "live" && !showCreateCourseModal && recordingsLibrary}
-      {activeTab === "live" && !showCreateCourseModal && (
+      {activeTab === "live" && !showCreateCourseModal && !recordingViewing && <nav aria-label="Clases y grabaciones" className="flex gap-6 overflow-x-auto border-b border-line"><button type="button" aria-pressed={liveSection === "classes"} onClick={() => setLiveSection("classes")} className={`shrink-0 border-b-2 px-0.5 py-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-brand ${liveSection === "classes" ? "border-brand text-brand" : "border-transparent text-subtle hover:text-brand"}`}>Clases en vivo <span className="ml-1 rounded-full bg-elevated px-2 py-0.5 text-[10px]">{liveClasses.length}</span></button><button type="button" aria-pressed={liveSection === "recordings"} onClick={() => setLiveSection("recordings")} className={`shrink-0 border-b-2 px-0.5 py-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-brand ${liveSection === "recordings" ? "border-brand text-brand" : "border-transparent text-subtle hover:text-brand"}`}>Grabaciones</button></nav>}
+      {activeTab === "live" && liveSection === "recordings" && !showCreateCourseModal && <div className="space-y-5">{!recordingViewing && recordingPanel}{React.isValidElement(recordingsLibrary) && typeof recordingsLibrary.type !== "string" ? React.cloneElement(recordingsLibrary, { onViewingChange: setRecordingViewing }) : recordingsLibrary}</div>}
+      {activeTab === "live" && liveSection === "classes" && !showCreateCourseModal && (
         <div className="flex flex-col gap-5">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <h2 className="text-base font-bold tracking-tight text-ink">Clases en vivo <span className="ml-1 text-xs font-medium text-subtle">({liveClasses.length})</span></h2>
@@ -610,7 +600,7 @@ export function AdminView({
           </div>
 
           {liveNotice && <p role="status" className="w-fit rounded-xl border border-success-line bg-success-soft px-3 py-2 text-xs text-success">{liveNotice}</p>}
-          <div className="flex flex-wrap items-center gap-3"><div className="relative w-full sm:max-w-sm"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" /><input aria-label="Buscar clases en vivo" type="search" placeholder="Buscar clase, curso o mentor..." className="w-full !rounded-xl !bg-surface !pl-9 !text-xs" value={liveSearch} onChange={event => { setLiveSearch(event.target.value); setLivePage(0); }} /></div><select aria-label="Estado de clases en vivo" value={liveStatusFilter} onChange={event => { setLiveStatusFilter(event.target.value); setLivePage(0); }} className="!rounded-xl !text-xs"><option value="">Todos los estados</option><option value="scheduled">Programadas</option><option value="live">En vivo</option><option value="ended">Finalizadas</option><option value="cancelled">Canceladas</option></select></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div className="relative w-full sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" /><input aria-label="Buscar clases en vivo" type="search" placeholder="Buscar clase, curso o mentor..." className="w-full !min-h-9 !rounded-xl !border-line !bg-surface !py-2 !pl-9 !text-xs" value={liveSearch} onChange={event => { setLiveSearch(event.target.value); setLivePage(0); }} /></div><select aria-label="Estado de clases en vivo" value={liveStatusFilter} onChange={event => { setLiveStatusFilter(event.target.value); setLivePage(0); }} className="!rounded-xl !text-xs sm:ml-auto"><option value="">Todos los estados</option><option value="scheduled">Programadas</option><option value="live">En vivo</option><option value="ended">Finalizadas</option><option value="cancelled">Canceladas</option></select></div>
           <div className="grid items-start gap-5 lg:grid-cols-2">
             {[visibleLiveClasses.slice(0, Math.ceil(visibleLiveClasses.length / 2)), visibleLiveClasses.slice(Math.ceil(visibleLiveClasses.length / 2))].map((column, index) => <div key={index} className="min-w-0 space-y-3">
             {column.map((item) => (
@@ -798,7 +788,7 @@ export function AdminView({
                           disabled={savingAllUsers || savingUserId !== null}
                           onChange={event => stageUser(student.id, { mentorId: event.target.value })}
                           >
-                          <option value="" disabled>Selecciona un mentor</option>
+                          <option value="">Ningún mentor</option>
                           {availableMentors.map(mentor => <option key={mentor.id} value={mentor.id}>{mentor.fullName || "Sin nombre registrado"} · Mentor</option>)}
                         </select>
                           {availableMentors.find(mentor => mentor.id === student.mentorId)?.email && <details key={student.mentorId} className="text-[10px] text-subtle">
@@ -1073,19 +1063,7 @@ export function AdminView({
             <div className="border-b border-line pb-4"><h2 className="!text-base">Información del curso</h2><p className="mt-1 text-[11px] text-subtle">Completa los datos que verán tus estudiantes.</p></div>
               <label className="grid gap-2 text-xs font-semibold text-muted">
                 Tipo de contenido
-                <select
-                  value={courseForm.contentType || "course"}
-                  onChange={(e) =>
-                    setCourseForm({
-                      ...courseForm,
-                      contentType: e.target.value,
-                    })
-                  }
-                >
-                  <option value="course">Curso</option>
-                  <option value="masterclass">Masterclass</option>
-                  <option value="workshop">Taller</option>
-                </select>
+                <ContentTypeInput value={courseForm.contentType ?? "course"} onChange={contentType => setCourseForm({ ...courseForm, contentType })} courses={courses} />
               </label>
               <div>
                 <label className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
@@ -1120,26 +1098,22 @@ export function AdminView({
 
               <div className="grid grid-cols-1 md:grid-cols-2 [gap:14px]">
                 <div>
-                  <label className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
+                  <label htmlFor="course-category" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
                     Categoría
                   </label>
-                  <select
+                  <input
+                    id="course-category"
+                    type="text"
+                    list="existing-course-categories"
+                    maxLength={120}
+                    placeholder="Escribe una categoría (opcional)"
                     value={courseForm.category}
                     onChange={(e) =>
                       setCourseForm({ ...courseForm, category: e.target.value })
                     }
                     className="w-full [padding:10px_12px] [border-radius:var(--radius-sm)] [background:var(--bg-deep)] [border:1px_solid_var(--border-medium)] text-ink text-[13px]"
-                  >
-                    {courseForm.category && !["Ventas Estratégicas", "Finanzas & Runway", "Growth & Producto", "Liderazgo & Equipos"].includes(courseForm.category) && <option value={courseForm.category}>{courseForm.category}</option>}
-                    <option value="Ventas Estratégicas">
-                      Ventas Estratégicas
-                    </option>
-                    <option value="Finanzas & Runway">Finanzas & Runway</option>
-                    <option value="Growth & Producto">Growth & Producto</option>
-                    <option value="Liderazgo & Equipos">
-                      Liderazgo & Equipos
-                    </option>
-                  </select>
+                  />
+                  <datalist id="existing-course-categories">{[...new Set(courses.map(course => course.category?.trim()).filter(category => category && category !== "Sin categoría"))].sort((a, b) => a.localeCompare(b, "es")).map(category => <option key={category} value={category} />)}</datalist>
                 </div>
 
                 <div>
@@ -1206,7 +1180,7 @@ export function AdminView({
             <label>Tema de la sesión<input required minLength={3} type="text" placeholder="Ej. Taller de redacción" value={liveForm.title} onChange={e => setLiveForm({ ...liveForm, title: e.target.value })} /></label>
             <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
               <label>Fecha y hora local<input required type="datetime-local" value={liveForm.scheduledAt} onChange={e => setLiveForm({ ...liveForm, scheduledAt: e.target.value })} /></label>
-              <label>Duración (min)<input required type="number" min="15" max="480" step="15" value={liveForm.durationMinutes} onChange={e => setLiveForm({ ...liveForm, durationMinutes: e.target.value })} /></label>
+              <label>Duración (min)<input required type="number" min="15" max="480" step="1" value={liveForm.durationMinutes} aria-invalid={durationTouched && durationInvalid} aria-describedby="live-duration-help" onInvalid={e => { e.preventDefault(); setDurationTouched(true); }} onBlur={() => setDurationTouched(true)} onChange={e => setLiveForm({ ...liveForm, durationMinutes: e.target.value })} /><span id="live-duration-help" className={durationTouched && durationInvalid ? "text-[10px] font-normal text-danger" : "text-[10px] font-normal text-subtle"}>{durationTouched && durationInvalid ? "Ingresa minutos enteros entre 15 y 480." : "Entre 15 y 480 minutos."}</span></label>
             </div>
             <fieldset className="grid min-w-0 gap-3 rounded-2xl border border-brand-line bg-brand-soft/40 p-4">
               <legend className="px-2 text-[10px] font-bold uppercase tracking-widest text-brand">Acceso a Zoom</legend>

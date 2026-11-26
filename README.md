@@ -2,6 +2,10 @@
 
 Run this React application against the community API. Authentication uses real API accounts; the backend remains responsible for authorization.
 
+## Tipos de contenido personalizados
+
+El administrador puede escribir un tipo propio al crear o editar un programa. Los tipos existentes siguen disponibles y la biblioteca agrega filtros para los tipos personalizados. Para habilitarlo en un entorno, aplica primero la migración del repositorio de la API `supabase/migrations/20261125000100_custom_content_types.sql` y despliega la API actualizada antes del frontend. Sin la migración y la API actualizada, los tipos personalizados no se podrán guardar.
+
 ## Run locally
 
 ## Recuperación de contraseña

@@ -5,35 +5,34 @@ import {
   ArrowUpRight,
   BookOpen,
   Search,
-  Globe,
-  Link2,
 } from "lucide-react";
-import { Avatar, Dialog, EmptyState } from "../components/ui";
-function publicLink(value) {
-  try {
-    const url = new URL(value);
-    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-export function MentorsView({ mentors = [], courses = [], onSelectCourse, fullPageProfile = false, onSaveProfile }) {
-  const [selected, setSelected] = useState(null);
+import { Avatar, EmptyState } from "../components/ui";
+export function MentorsView({ mentors = [], courses = [], onSelectCourse, fullPageProfile = false, directProfile = false, onSaveProfile }) {
+  const [manualSelected, setSelected] = useState(null);
+  const selected = directProfile ? mentors[0] || null : manualSelected;
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [notice, setNotice] = useState("");
+  const profileOpen = Boolean(selected) && !fullPageProfile;
+  useEffect(() => {
+    if (!profileOpen) return;
+    const previousOverflow = document.documentElement.style.overflow;
+    window.scrollTo(0, 0);
+    document.documentElement.style.overflow = "hidden";
+    return () => { document.documentElement.style.overflow = previousOverflow; };
+  }, [profileOpen]);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(""), 4000); return () => clearTimeout(timer); }, [notice]);
   useEffect(() => {
-    if (editing) return;
+    if (editing || directProfile) return;
     setSelected(current => {
       if (!current) return current;
       const latest = mentors.find(mentor => mentor.id === current.id) || null;
       return JSON.stringify(current) === JSON.stringify(latest) ? current : latest;
     });
-  }, [mentors, editing]);
+  }, [mentors, editing, directProfile]);
   function startEditing() {
     setDraft({ fullName: selected.name || "", title: selected.title || "", company: selected.company || "", bio: selected.bio || "", linkedin: selected.linkedin || "", website: selected.website || "" });
     setSaveError(""); setEditing(true);
@@ -68,7 +67,7 @@ export function MentorsView({ mentors = [], courses = [], onSelectCourse, fullPa
         <form id="mentor-profile-edit" onSubmit={saveProfile} className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-sm font-bold text-ink">Datos del perfil</h2>{onSaveProfile && <button type="button" onClick={startEditing} disabled={editing || saving} className="rounded-lg bg-brand px-4 py-2 text-xs font-bold text-white transition hover:brightness-110 disabled:cursor-default disabled:opacity-50">Editar perfil</button>}</div><p className="mt-1 text-xs text-subtle">Los cambios se aplicarán al pulsar Guardar cambios.</p>
         <fieldset disabled={!editing || saving} className="mt-5 grid gap-4 sm:grid-cols-2">
-          {[["fullName", "Nombre completo", 120], ["title", "Especialidad o cargo", 160], ["company", "Empresa u organización", 160], ["linkedin", "LinkedIn", 2048], ["website", "Sitio web", 2048]].map(([key, label, max]) => <label key={key} className="grid gap-2 text-xs font-semibold text-muted">{label}<input type={key === "linkedin" || key === "website" ? "url" : "text"} required={key === "fullName"} maxLength={max} value={profileValues[key] || ""} onChange={event => setDraft(current => ({ ...current, [key]: event.target.value }))} className="w-full !rounded-lg !border-line !bg-elevated/30 !text-xs focus:!border-brand" /></label>)}
+          {[["fullName", "Nombre completo", 120], ["title", "Especialidad o cargo", 160], ["company", "Empresa u organización", 160]].map(([key, label, max]) => <label key={key} className="grid gap-2 text-xs font-semibold text-muted">{label}<input type="text" required={key === "fullName"} maxLength={max} value={profileValues[key] || ""} onChange={event => setDraft(current => ({ ...current, [key]: event.target.value }))} className="w-full !rounded-lg !border-line !bg-elevated/30 !text-xs focus:!border-brand" /></label>)}
           <label className="grid gap-2 text-xs font-semibold text-muted sm:col-span-2">Biografía y experiencia<textarea rows={6} maxLength={2000} value={profileValues.bio || ""} onChange={event => setDraft(current => ({ ...current, bio: event.target.value }))} className="w-full resize-y rounded-lg border border-line bg-elevated/30 p-3 text-xs font-normal leading-6 focus:border-brand focus:outline-none" /><span className="text-right text-[10px] font-normal text-subtle">{profileValues.bio?.length || 0}/2000</span></label>
         </fieldset>
         {saveError && <p role="alert" className="mt-4 text-xs text-danger">{saveError}</p>}
@@ -85,7 +84,8 @@ export function MentorsView({ mentors = [], courses = [], onSelectCourse, fullPa
   );
   return (
     <section className="space-y-7">
-      <header className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+      {directProfile && !selected && <EmptyState icon={GraduationCap} title="Aún no tienes un mentor asignado" description="Tu mentor se mostrará aquí cuando administración lo asigne." />}
+      {!directProfile && !selected && <><header className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="border-l-[3px] border-brand py-1 pl-4 sm:pl-5">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand">Personas que te impulsan</p>
           <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">Aprende de la experiencia.</h1>
@@ -155,77 +155,54 @@ export function MentorsView({ mentors = [], courses = [], onSelectCourse, fullPa
           ))}
         </div>
       )}
-      <Dialog
-        open={!!selected}
-        onClose={() => setSelected(null)}
-        title="Perfil del mentor"
-      >
+      </>}
         {selected && (
-          <>
-            <div className="flex items-center gap-4">
+          <section className="mx-auto max-h-[calc(100dvh-7rem)] w-full max-w-7xl overflow-y-auto overscroll-contain pb-6">
+            {!directProfile && <button type="button" onClick={() => setSelected(null)} className="mb-5 inline-flex items-center gap-2 rounded-lg py-2 text-xs font-semibold text-muted hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"><ArrowLeft size={15} />Volver a mentores</button>}
+            <div className="grid items-start gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)]">
+            <div className="min-w-0">
+            <div className="pb-6">
+            <div className="flex flex-col items-center gap-4 text-center">
               <Avatar
                 name={selected.name}
                 src={selected.avatar}
-                className="size-20 !text-xl"
+                className="size-32 !text-3xl sm:size-36"
               />
               <div>
-                <h2 className="text-xl">{selected.name}</h2>
-                <p className="mt-1 text-xs font-semibold text-brand">
-                  {selected.role}
+                <h1 className="mx-auto max-w-60 break-words text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl">{selected.name}</h1>
+                <p className="mt-3 inline-flex items-center rounded-full bg-brand-soft px-3 py-1 text-[11px] font-bold text-brand">
+                  Mentor
                 </p>
-                <p className="mt-1 text-[11px] text-subtle">
-                  {selected.company}
-                </p>
+                {(selected.title || selected.company) && <p className="mt-3 text-xs leading-5 text-subtle">{[selected.title, selected.company].filter((value, index, values) => value && value !== selected.role && values.indexOf(value) === index).join(" · ")}</p>}
               </div>
             </div>
-            <h3 className="mt-7 mb-3 text-sm">Su experiencia</h3>
-            <p className="whitespace-pre-wrap text-xs leading-7 text-muted">
+            <div className="mt-6 flex items-center justify-center gap-2 border-b border-line pb-5"><BookOpen size={17} className="text-brand" /><span className="text-sm font-bold text-ink">{assigned.length}</span><span className="text-[11px] text-subtle">{assigned.length === 1 ? "Programa" : "Programas"}</span></div>
+            <h2 className="mt-6 text-sm font-bold text-ink">Sobre mí</h2>
+            <p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-muted">
               {selected.bio || "Biografía pendiente."}
             </p>
-            <div className="mt-4 flex gap-2">
-              {[
-                ["linkedin", "LinkedIn", Link2],
-                ["website", "Sitio web", Globe],
-              ].map(
-                ([key, label, Icon]) =>
-                  publicLink(selected[key]) && (
-                    <a
-                      key={key}
-                      className="btn btn-secondary btn-sm"
-                      href={publicLink(selected[key])}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Icon size={13} />
-                      {label}
-                      <ArrowUpRight size={11} />
-                    </a>
-                  ),
-              )}
+            <div className="mt-6"><h2 className="text-sm font-bold text-ink">Especialidad</h2><span className="mt-3 inline-flex max-w-full rounded-full bg-brand-soft px-3 py-1.5 text-[11px] font-semibold text-brand">Desarrollo de software</span></div>
             </div>
-            <div className="mt-7 border-t border-line pt-6">
-              <h3 className="mb-4 text-sm">Programas que imparte</h3>
+            </div>
+            <div className="min-w-0">
+              <div className="mb-6 flex items-center justify-between gap-3"><div><h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Programas que imparte</h2><p className="mt-1 text-xs text-subtle">Explora los programas de este mentor.</p></div><span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">{assigned.length}</span></div>
               {assigned.length ? (
-                <div className="space-y-3">
+                <div className="grid gap-x-5 gap-y-7 sm:grid-cols-2 xl:grid-cols-3">
                   {assigned.map((course) => (
-                    <div
+                    <button
                       key={course.id}
-                      className="flex items-center gap-3 rounded-xl border border-line bg-elevated/50 p-4"
-                    >
-                      <BookOpen size={18} className="shrink-0 text-brand" />
-                      <p className="flex-1 text-xs font-bold">{course.title}</p>
-                      <button
+                      type="button"
                         aria-label={"Ver curso " + course.title}
-                        className="icon-button"
+                        className="group min-w-0 overflow-hidden rounded-xl border border-line bg-surface text-left transition hover:border-brand/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-60"
                         disabled={!onSelectCourse}
                         onClick={() => {
                           setSelected(null);
                           onSelectCourse(course);
                         }}
                       >
-                        <ArrowUpRight size={16} />
-                      </button>
-                    </div>
+                        <div className="relative h-28 overflow-hidden bg-brand-soft sm:h-32">{course.thumbnail ? <img src={course.thumbnail} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" /> : <span className="grid size-full place-items-center text-brand"><BookOpen size={28} /></span>}{course.category && <span className="absolute left-2 top-2 max-w-[85%] truncate rounded-full bg-surface/95 px-2.5 py-1 text-[10px] font-semibold text-brand">{course.category}</span>}</div>
+                        <div className="space-y-2 p-3"><p className="min-h-8 break-words text-xs font-bold leading-4 text-ink">{course.title}</p><div className="flex items-center justify-between gap-3 text-[11px] text-subtle"><span>{Number.isFinite(course.totalLessonsCount) ? `${course.totalLessonsCount} ${course.totalLessonsCount === 1 ? "lección" : "lecciones"}` : "Ver programa"}</span><span className="grid size-7 place-items-center rounded-full bg-brand-soft text-brand transition group-hover:bg-brand group-hover:text-white"><ArrowUpRight size={14} /></span></div></div>
+                    </button>
                   ))}
                 </div>
               ) : (
@@ -234,9 +211,9 @@ export function MentorsView({ mentors = [], courses = [], onSelectCourse, fullPa
                 </p>
               )}
             </div>
-          </>
+            </div>
+          </section>
         )}
-      </Dialog>
     </section>
   );
 }

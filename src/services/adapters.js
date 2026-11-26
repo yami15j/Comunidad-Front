@@ -1,3 +1,5 @@
+import { formatVideoDuration } from "./videoDuration.js";
+
 const courseImages = [
   "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80",
@@ -208,9 +210,7 @@ export function adaptVideo(video, courses = []) {
       ? "—"
       : created.toLocaleDateString("es-EC"),
     views: "—",
-    duration: video.durationSeconds
-      ? `${Math.ceil(video.durationSeconds / 60)} min`
-      : "Duración pendiente",
+    duration: formatVideoDuration(video.durationSeconds),
   };
 }
 

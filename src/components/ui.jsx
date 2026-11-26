@@ -157,7 +157,7 @@ export function Progress({ value, label }) {
     </div>
   );
 }
-export function CourseCard({ course, onSelect }) {
+export function CourseCard({ course, onSelect, showAccessDescription = true, compact = false }) {
   const liveOnly = course.accessType === "live";
   const accessLabel = liveOnly ? "Solo clases en vivo" : course.accessType === "content" ? "Contenido y grabaciones" : "Acceso completo";
   const available = course.totalLessonsCount > 0 || liveOnly;
@@ -182,8 +182,8 @@ export function CourseCard({ course, onSelect }) {
       </div>
       <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-subtle">
-          <span className="rounded-md bg-elevated px-2 py-1">{course.totalModulesCount || 0} {course.totalModulesCount === 1 ? 'módulo' : 'módulos'}</span>
-          <span className="rounded-md bg-elevated px-2 py-1">{course.totalLessonsCount || 0} {course.totalLessonsCount === 1 ? 'lección' : 'lecciones'}</span>
+          <span className={compact ? "rounded-full bg-elevated/80 px-2 py-0.5 text-[9px] font-medium text-muted" : "rounded-md bg-elevated px-2 py-1"}>{course.totalModulesCount || 0} {course.totalModulesCount === 1 ? 'módulo' : 'módulos'}</span>
+          <span className={compact ? "rounded-full bg-elevated/80 px-2 py-0.5 text-[9px] font-medium text-muted" : "rounded-md bg-elevated px-2 py-1"}>{course.totalLessonsCount || 0} {course.totalLessonsCount === 1 ? 'lección' : 'lecciones'}</span>
           {course.estimatedMinutes > 0 && (
             <>
               <span className="size-0.5 rounded-full bg-line-strong" />
@@ -197,7 +197,7 @@ export function CourseCard({ course, onSelect }) {
         <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-subtle">
           {course.tagline}
         </p>
-        <div className="mt-3"><span className="inline-flex rounded-md bg-brand-soft px-2 py-1 text-[10px] font-bold text-brand">{accessLabel}</span><p className="mt-1.5 text-[10px] leading-5 text-subtle">{liveOnly ? "Incluye las sesiones en vivo. No incluye lecciones, materiales ni grabaciones." : course.accessType === "content" ? "Incluye lecciones, materiales y grabaciones. No incluye sesiones en vivo." : "Incluye lecciones, materiales, grabaciones y sesiones en vivo."}</p>{course.accessExpiresAt && <p className="mt-1 text-[10px] text-subtle">Disponible hasta {new Date(course.accessExpiresAt).toLocaleDateString("es-EC")}</p>}</div>
+        <div className="mt-3"><span className="inline-flex rounded-md bg-brand-soft px-2 py-1 text-[10px] font-bold text-brand">{accessLabel}</span>{showAccessDescription && <p className="mt-1.5 text-[10px] leading-5 text-subtle">{liveOnly ? "Incluye las sesiones en vivo. No incluye lecciones, materiales ni grabaciones." : course.accessType === "content" ? "Incluye lecciones, materiales y grabaciones. No incluye sesiones en vivo." : "Incluye lecciones, materiales, grabaciones y sesiones en vivo."}</p>}{course.accessExpiresAt && <p className="mt-1 text-[10px] text-subtle">Disponible hasta {new Date(course.accessExpiresAt).toLocaleDateString("es-EC")}</p>}</div>
         <div className="my-4 flex items-center gap-2.5">
           <Avatar
             name={course.mentorName}

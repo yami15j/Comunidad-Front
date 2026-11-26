@@ -3,7 +3,7 @@ import { ArrowLeft, MessageSquare } from "lucide-react";
 import { RecordingPlayer } from "./RecordingPlayer";
 import { Avatar } from "./ui";
 import { api } from "../services/api";
-export function RecordingWatchView({ video, onBack }) {
+export function RecordingWatchView({ video, onBack, backLabel = "Volver a grabaciones" }) {
   const [feed, setFeed] = useState(null);
   const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
@@ -41,7 +41,7 @@ export function RecordingWatchView({ video, onBack }) {
     finally { pendingSave.current = false; version.current++; if (mounted.current) setSaving(false); }
   }
   return <section className="w-full min-w-0 space-y-4 pb-5">
-    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 py-2 text-xs font-semibold text-muted hover:text-brand"><ArrowLeft size={15} />Volver a grabaciones</button>
+    <button type="button" onClick={onBack} className="inline-flex items-center gap-2 py-2 text-xs font-semibold text-muted hover:text-brand"><ArrowLeft size={15} />{backLabel}</button>
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0"><RecordingPlayer src={video.url} title={video.title} controls autoPlay className="aspect-video w-full rounded-xl bg-slate-950" onError={() => setError("No se pudo reproducir el video. Vuelve a abrir la grabación.")} /><h1 className="mt-4 break-words text-xl font-bold tracking-tight text-ink">{video.title}</h1><div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-subtle"><span>{video.courseTitle}</span><span>{video.mentor}</span><span>{video.duration}</span></div>{video.description && <p className="mt-4 whitespace-pre-wrap text-xs leading-6 text-muted">{video.description}</p>}</div>
       <aside className="min-w-0 overflow-hidden rounded-xl border border-line bg-surface xl:sticky xl:top-24"><header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3"><h2 className="flex items-center gap-2 text-xs font-bold text-ink"><MessageSquare size={14} className="text-brand" />{feed?.canAsk ? "Mis preguntas" : "Preguntas de estudiantes"}</h2><span className="text-[10px] text-subtle">{feed?.questions.length || 0}</span></header>

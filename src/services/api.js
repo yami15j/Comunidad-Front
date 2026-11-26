@@ -207,7 +207,7 @@ export const api = {
     close: (id, options) =>
       request(`/tickets/${id}/close`, { ...options, method: "POST" }),
   },
-  health: () => request("/health/db"),
+  health: (options) => request("/health/db", options),
   recoverPassword: (email) => request('/auth/recover-password', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: (accessToken, password, challenge) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ accessToken, password, challenge }) }),
   login: (email, password) =>
@@ -281,7 +281,7 @@ export const api = {
       }),
     remove: (id) => request("/videos/" + id, { method: "DELETE" }),
     list: (options) => request("/videos", options),
-    playback: (id) => request(`/videos/${id}/playback`),
+    playback: (id, options) => request(`/videos/${id}/playback`, options),
   },
   dashboard: {
     resume: (courseId) =>
@@ -321,7 +321,7 @@ export const api = {
   users: {
     update: (id, input) => request(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
     remove: (id) => request(`/users/${id}`, { method: 'DELETE' }),
-    assignMentor: (id, mentorId) => request(`/users/${id}/mentor`, { method: "PATCH", body: JSON.stringify({ mentorId }) }),
+    assignMentor: (id, mentorId) => request(`/users/${id}/mentor`, { method: "PATCH", body: JSON.stringify({ mentorId: mentorId || null }) }),
     list: (options) => request("/users", options),
     create: (input) =>
       request("/users", { method: "POST", body: JSON.stringify(input) }),

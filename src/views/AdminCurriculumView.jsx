@@ -1,4 +1,5 @@
 import { SavedLessonDetails } from "../components/SavedLessonDetails";
+import { ContentTypeInput } from "../components/ContentTypeInput";
 import "./AdminCurriculumView.css";
 import { ArrowLeft, ImagePlus, Trash2, CheckCircle2, X, RefreshCw } from "lucide-react";
 import React, { useEffect, useState, useCallback } from "react";
@@ -260,19 +261,7 @@ export function AdminCurriculumView({
               </label>
               <label>
                 Tipo
-                <select
-                  value={courseForm.contentType}
-                  onChange={(e) =>
-                    setCourseForm({
-                      ...courseForm,
-                      contentType: e.target.value,
-                    })
-                  }
-                >
-                  <option value="course">Curso</option>
-                  <option value="masterclass">Masterclass</option>
-                  <option value="workshop">Taller</option>
-                </select>
+                <ContentTypeInput value={courseForm.contentType} onChange={contentType => setCourseForm({ ...courseForm, contentType })} courses={courses} />
               </label>
               <label>
                 Categoria
@@ -338,18 +327,6 @@ export function AdminCurriculumView({
                   value={moduleForm.title}
                   onChange={(e) =>
                     setModuleForm({ ...moduleForm, title: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                Posición en la lista
-                <input
-                  type="number"
-                  min={1}
-                  required
-                  value={Number(moduleForm.position) + 1}
-                  onChange={(e) =>
-                    setModuleForm({ ...moduleForm, position: Number(e.target.value) - 1 })
                   }
                 />
               </label>

@@ -61,6 +61,74 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
     });
   }
   try {
+    await t.test('library paginates programs in groups of twenty and resets after searching', async () => {
+      const { LibraryView } = await server.ssrLoadModule('/src/views/LibraryView.jsx');
+      const courses = Array.from({length:21}, (_, index) => ({id:`page-${index}`,title:`Programa ${index + 1}`,totalLessonsCount:1,totalModulesCount:1,modules:[]}));
+      await mount(LibraryView,{courses});
+      assert.equal(container.querySelectorAll('article').length,20);
+      assert.match(container.textContent,/1 de 2/);
+      await click(container.querySelector('[aria-label="Página siguiente de programas"]'));
+      assert.equal(container.querySelectorAll('article').length,1);
+      assert.match(container.querySelector('article').textContent,/Programa 21/);
+      await click(container.querySelector('[aria-label="Página anterior de programas"]'));
+      assert.equal(container.querySelectorAll('article').length,20);
+      await click(container.querySelector('[aria-label="Página siguiente de programas"]'));
+      await input(container.querySelector('[aria-label="Buscar contenido"]'),'Programa 1');
+      assert.match(container.textContent,/1 de 1/);
+      assert.equal(container.querySelectorAll('article').length,11);
+      await mount(() => null,{});
+    });
+    await t.test('library catalog separates content and preserves search, filtering and program access', async () => {
+      const { LibraryView } = await server.ssrLoadModule('/src/views/LibraryView.jsx');
+      const opened = [];
+      const course = { id:'catalog-course',title:'Auditoría aplicada',mentorName:'Ana Ruiz',totalLessonsCount:2,totalModulesCount:1,completedLessonsCount:1,progressPercent:50,modules:[{lessons:[{title:'Introducción',resources:[{id:'catalog-file',title:'Guía de consulta'}]}]}] };
+      await mount(LibraryView, { courses:[course], replays:[{id:'catalog-video',status:'ready',title:'Sesión práctica',courseTitle:'Auditoría aplicada'}],onSelectCourse:async value=>opened.push(value.id) });
+      assert.ok(container.querySelector('section[aria-label="Programas de aprendizaje"]'));
+      assert.ok(container.querySelector('section[aria-label="Videoteca"]'));
+      assert.ok(container.querySelector('section[aria-label="Material de consulta"]'));
+      await click(container.querySelector('[aria-label="Abrir programa: Auditoría aplicada"]'));
+      assert.deepEqual(opened,['catalog-course']);
+      await input(container.querySelector('[aria-label="Buscar contenido"]'),'Ana Ruiz');
+      assert.equal(container.querySelectorAll('article').length,1);
+      await click(button('Limpiar filtros'));
+      await click([...container.querySelectorAll('nav button')].find(node=>node.textContent.startsWith('Recursos')));
+      assert.equal(container.querySelectorAll('article').length,1);
+      assert.match(container.querySelector('article').textContent,/Guía de consulta/);
+      await input(container.querySelector('[aria-label="Buscar contenido"]'),'sin coincidencias');
+      assert.match(container.textContent,/Sin contenido disponible/);
+      await mount(() => null, {});
+    });
+    await t.test('library opens recordings in the full player and returns to the same filter', async () => {
+      const { LibraryView } = await server.ssrLoadModule('/src/views/LibraryView.jsx');
+      const { api } = await server.ssrLoadModule('/src/services/api.js');
+      const previous = api.videos.discussion;
+      api.videos.discussion = async () => ({ questions: [], lessons: [], canAsk: false });
+      try {
+        const opened = [];
+        await mount(LibraryView, { courses: [], replays: [{ id: 'video-1', title: 'Clase de prueba', status: 'ready', courseTitle: 'Programa' }], onPlay: async video => { opened.push(video.id); return { url: 'https://example.com/video.mp4' }; } });
+        await click([...container.querySelectorAll('nav button')].find(node => node.textContent.startsWith('Grabaciones')));
+        await click(container.querySelector('[aria-label="Reproducir: Clase de prueba"]'));
+        assert.deepEqual(opened, ['video-1']);
+        assert.equal(container.querySelector('video[controls]').getAttribute('src'), 'https://example.com/video.mp4');
+        assert.equal(document.querySelector('[role="dialog"]'), null);
+        await click(button('Volver a la biblioteca'));
+        assert.ok(container.querySelector('[aria-label="Reproducir: Clase de prueba"]'));
+        assert.equal([...container.querySelectorAll('nav button')].find(node => node.textContent.startsWith('Grabaciones')).getAttribute('aria-pressed'), 'true');
+      } finally { api.videos.discussion = previous; await mount(() => null, {}); }
+    });
+    await t.test('library filters custom content types separately from recordings', async () => {
+      const { LibraryView } = await server.ssrLoadModule('/src/views/LibraryView.jsx');
+      const courses = [{ id: 'd', title: 'Programa profesional', contentType: 'Diplomado', totalLessonsCount: 1, modules: [] }, { id: 'c', title: 'Curso regular', contentType: 'course', totalLessonsCount: 1, modules: [] }];
+      await mount(LibraryView, { courses, replays: [{ id: 'v', title: 'Video', status: 'ready' }] });
+      const filter = [...container.querySelectorAll('nav button')].find(node => node.textContent.startsWith('Diplomado'));
+      assert.ok(filter);
+      await click(filter);
+      assert.equal(container.querySelectorAll('article').length, 1);
+      assert.match(container.querySelector('article').textContent, /Programa profesional/);
+      assert.match(container.querySelector('article').textContent, /Diplomado/);
+      assert.doesNotMatch(container.textContent, /Curso regular|Videoteca/);
+      await mount(() => null, {});
+    });
     await t.test('support can create reusable labels and custom states', async () => {
       const { TicketOptionsDialog } = await server.ssrLoadModule('/src/components/TicketOptionsDialog.jsx');
       const created = [];
@@ -269,6 +337,23 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       assert.deepEqual(writes[1], ['role', 'student', 'soporte']);
       await React.act(async () => root.render(null));
     });
+    await t.test('admin can select no mentor for an already assigned student and save', async () => {
+      const { api } = await server.ssrLoadModule('/src/services/api.js');
+      api.administration.access = async () => ({ items: [], total: 0 });
+      const { AdminView } = await server.ssrLoadModule('/src/views/AdminView.jsx');
+      const writes = [];
+      await mount(AdminView, { currentView: 'admin-users', currentUserId: 'admin', courses: [], liveClasses: [], mentors: [],
+        users: [{ id:'student',fullName:'Student',email:'student@example.com',role:'estudiante',mentorId:'mentor' }, { id:'mentor',fullName:'Mentor',email:'mentor@example.com',role:'mentor' }],
+        onAssignMentor: async (...args) => writes.push(args) });
+      const field = container.querySelector('select[aria-label="Mentor de Student"]');
+      assert.equal(field.querySelector('option[value=""]').textContent, 'Ningún mentor');
+      assert.equal(field.querySelector('option[value=""]').disabled, false);
+      await input(field, '');
+      assert.deepEqual(writes, []);
+      await click(button('Guardar'));
+      assert.deepEqual(writes, [['student', '']]);
+      await mount(() => null, {});
+    });
     await t.test('saved lesson details expose persisted text, video link and resource URLs', async () => {
       await React.act(async () => root.render(null));
       const { SavedLessonDetails } = await server.ssrLoadModule('/src/components/SavedLessonDetails.jsx');
@@ -335,6 +420,47 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       assert.ok(button('Comenzar programa'));
       await React.act(async () => root.render(null));
     });
+    await t.test('recording thumbnails use authorized video frames and preserve Vimeo privacy hashes', async () => {
+      await React.act(async () => root.render(null));
+      const { RecordingThumbnail, vimeoOembedUrl } = await server.ssrLoadModule('/src/components/RecordingThumbnail.jsx');
+      const { api } = await server.ssrLoadModule('/src/services/api.js');
+      const original = api.videos.playback;
+      const originalFetch = globalThis.fetch;
+      const savedObserver = Object.getOwnPropertyDescriptor(globalThis, 'IntersectionObserver');
+      Object.defineProperty(globalThis, 'IntersectionObserver', { configurable: true, writable: true, value: undefined });
+      try {
+        const calls = [], durations = [];
+        api.videos.playback = async id => { calls.push(id); return { url: 'https://example.com/signed-video.mp4' }; };
+        await mount(RecordingThumbnail, { videoId: 'recording-1', onDuration: (id, duration) => durations.push([id, duration]) });
+        await React.act(async () => {});
+        assert.deepEqual(calls, ['recording-1']);
+        const preview = container.querySelector('video');
+        assert.ok(preview);
+        assert.equal(container.querySelector('img'), null, 'does not flash the course cover');
+        assert.equal(preview.getAttribute('src'), 'https://example.com/signed-video.mp4');
+        assert.equal(preview.autoplay, false);
+        assert.ok(preview.className.includes('opacity-0'));
+        Object.defineProperty(preview, 'duration', { configurable: true, value: 97 });
+        await React.act(async () => preview.dispatchEvent(new window.Event('loadedmetadata')));
+        assert.deepEqual(durations, [['recording-1', 97]]);
+        await React.act(async () => preview.dispatchEvent(new window.Event('loadeddata')));
+        assert.ok(preview.className.includes('opacity-100'));
+        const endpoint = new URL(vimeoOembedUrl('https://player.vimeo.com/video/123?h=private123'));
+        assert.equal(endpoint.searchParams.get('url'), 'https://vimeo.com/123/private123');
+        assert.equal(vimeoOembedUrl('https://player.vimeo.com.evil.test/video/123'), null);
+        await React.act(async () => root.render(null));
+        api.videos.playback = async () => ({ url: 'https://player.vimeo.com/video/123?h=private123' });
+        globalThis.fetch = async () => ({ ok: true, json: async () => ({ duration: 125, thumbnail_url: 'https://i.vimeocdn.com/video/test.jpg' }) });
+        await mount(RecordingThumbnail, { videoId: 'vimeo-1', onDuration: (id, duration) => durations.push([id, duration]) });
+        await React.act(async () => {});
+        assert.deepEqual(durations.at(-1), ['vimeo-1', 125]);
+      } finally {
+        api.videos.playback = original;
+        globalThis.fetch = originalFetch;
+        if (savedObserver) Object.defineProperty(globalThis, 'IntersectionObserver', savedObserver); else delete globalThis.IntersectionObserver;
+        await React.act(async () => root.render(null));
+      }
+    });
     await t.test('admin recording library lists published videos and plays the chosen recording', async () => {
       await React.act(async () => root.render(null));
       const { AdminRecordings } = await server.ssrLoadModule('/src/components/AdminRecordings.jsx');
@@ -344,13 +470,87 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       assert.doesNotMatch(container.textContent, /Pendiente/);
       await click(container.querySelector('button[aria-label="Reproducir Clase publicada"]'));
       assert.deepEqual(played, ['ready']);
-      assert.equal(document.querySelector('[role="dialog"] video').getAttribute('src'), 'https://example.com/recording.mp4');
-      await click(document.querySelector('[role="dialog"] button[aria-label="Cerrar"]'));
+      assert.equal(container.querySelector('section[aria-label="Reproducción de grabación"] video').getAttribute('src'), 'https://example.com/recording.mp4');
+      assert.equal(document.querySelector('[role="dialog"]'), null);
+      await click(button('Volver a grabaciones'));
       await input(container.querySelector('input[type="search"]'), 'sin resultados');
       assert.match(container.textContent, /No hay videos para estos filtros/);
       await click(button('Actualizar'));
       assert.equal(refreshed, 1);
       await React.act(async () => root.render(null));
+    });
+    await t.test('recording deletion requires confirmation and preserves a failed recording for retry', async () => {
+      await React.act(async () => root.render(null));
+      const { AdminRecordings } = await server.ssrLoadModule('/src/components/AdminRecordings.jsx');
+      const deleted = []; let fail = true;
+      function Harness() {
+        const [videos, setVideos] = React.useState([{ id: 'one', title: 'Grabación de prueba', status: 'ready' }]);
+        return React.createElement(AdminRecordings, { recordings: videos, onDelete: async video => { if (fail) throw new Error('No se pudo eliminar'); deleted.push(video.id); setVideos(current => current.filter(item => item.id !== video.id)); }, onPlay: async () => ({ url: '' }), onRefresh: async () => {} });
+      }
+      await mount(Harness, {});
+      await click(container.querySelector('[aria-label="Eliminar grabación: Grabación de prueba"]'));
+      assert.equal(deleted.length, 0);
+      await click(document.querySelector('[role="dialog"] button:not([aria-label])'));
+      assert.ok(container.querySelector('[aria-label="Eliminar grabación: Grabación de prueba"]'));
+      await click(container.querySelector('[aria-label="Eliminar grabación: Grabación de prueba"]'));
+      let dialog = document.querySelector('[role="dialog"]');
+      await click([...dialog.querySelectorAll('button')].find(node => node.textContent === 'Eliminar grabación'));
+      assert.match(dialog.textContent, /No se pudo eliminar/);
+      assert.ok(container.querySelector('[aria-label="Eliminar grabación: Grabación de prueba"]'));
+      fail = false;
+      dialog = document.querySelector('[role="dialog"]');
+      await click([...dialog.querySelectorAll('button')].find(node => node.textContent === 'Eliminar grabación'));
+      assert.deepEqual(deleted, ['one']);
+      assert.equal(container.querySelector('[aria-label="Eliminar grabación: Grabación de prueba"]'), null);
+      assert.match(container.textContent, /Grabación eliminada correctamente/);
+    });
+    await t.test('administrators switch between live classes and recording management', async () => {
+      await React.act(async () => root.render(null));
+      const { AdminView } = await server.ssrLoadModule('/src/views/AdminView.jsx');
+      await mount(AdminView, { currentView: 'admin-live', courses: [], liveClasses: [], mentors: [], users: [], recordingPanel: React.createElement('div', null, 'Publicar grabación de prueba'), recordingsLibrary: React.createElement('div', null, 'Biblioteca de prueba') });
+      assert.ok(button('Agendar Nueva Sesión en Vivo'));
+      assert.doesNotMatch(container.textContent, /Publicar grabación de prueba/);
+      await click(button('Grabaciones'));
+      assert.match(container.textContent, /Publicar grabación de prueba/);
+      assert.match(container.textContent, /Biblioteca de prueba/);
+      assert.equal(button('Agendar Nueva Sesión en Vivo'), undefined);
+      await click(button('Clases en vivo'));
+      assert.ok(button('Agendar Nueva Sesión en Vivo'));
+      assert.doesNotMatch(container.textContent, /Biblioteca de prueba/);
+    });
+    await t.test('administrator playback replaces recording management until returning', async () => {
+      await React.act(async () => root.render(null));
+      const { AdminView } = await server.ssrLoadModule('/src/views/AdminView.jsx');
+      const { AdminRecordings } = await server.ssrLoadModule('/src/components/AdminRecordings.jsx');
+      const library = React.createElement(AdminRecordings, { recordings: [{ id: 'video', title: 'Video de prueba', status: 'ready' }], onPlay: async () => ({ url: 'https://example.com/video.mp4' }), onRefresh: async () => {} });
+      await mount(AdminView, { currentView: 'admin-live', courses: [], liveClasses: [], mentors: [], users: [], recordingPanel: React.createElement('div', null, 'Formulario de publicación'), recordingsLibrary: library });
+      await click(button('Grabaciones'));
+      await click(container.querySelector('[aria-label="Reproducir Video de prueba"]'));
+      assert.ok(container.querySelector('section[aria-label="Reproducción de grabación"]'));
+      assert.doesNotMatch(container.textContent, /Formulario de publicación/);
+      assert.equal(container.querySelector('nav[aria-label="Clases y grabaciones"]'), null);
+      await click(button('Volver a grabaciones'));
+      assert.match(container.textContent, /Formulario de publicación/);
+      assert.ok(container.querySelector('nav[aria-label="Clases y grabaciones"]'));
+    });
+    await t.test('class duration allows whole minutes and displays a helpful inline error outside the allowed range', async () => {
+      await React.act(async () => root.render(null));
+      const { AdminView } = await server.ssrLoadModule('/src/views/AdminView.jsx');
+      const created = [];
+      await mount(AdminView, { currentView: 'admin-live', courses: [{ id: 'course', title: 'Curso' }], liveClasses: [], mentors: [], users: [], onAddLiveClass: async value => created.push(value) });
+      await click(button('Agendar Nueva Sesión en Vivo'));
+      const dialog = document.querySelector('[role="dialog"]');
+      await input(dialog.querySelector('select'), 'course');
+      await input(dialog.querySelector('input[type="text"]'), 'Clase de prueba');
+      const duration = dialog.querySelector('input[type="number"]');
+      await input(duration, '14');
+      await React.act(async () => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+      assert.match(dialog.textContent, /Ingresa minutos enteros entre 15 y 480/);
+      assert.equal(created.length, 0);
+      await input(duration, '37');
+      assert.equal(duration.validity.valid, true);
+      await React.act(async () => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+      assert.equal(created[0].durationMinutes, 37);
     });
     await t.test('course creation opens a dedicated page and reports success only after saving', async () => {
       await React.act(async () => root.render(null));
@@ -362,13 +562,26 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       assert.ok(screen);
       assert.equal(container.querySelector('.modal-backdrop'), null);
       assert.ok(screen.querySelector('input[aria-label="Imagen del nuevo curso"]'));
-      const title = screen.querySelector('input[required]');
+      const title = screen.querySelector('input[required]:not([list])');
       await input(title, 'Curso propio');
+      const contentType = screen.querySelector('input[required][list]');
+      assert.equal(contentType.value, 'Curso');
+      await input(contentType, 'Diplomado');
+      const category = screen.querySelector('#course-category');
+      assert.equal(category.value, '');
+      await input(category, '  Desarrollo de software  ');
       assert.equal(created.length, 0);
       await React.act(async () => screen.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
       assert.equal(created[0].title, 'Curso propio');
+      assert.equal(created[0].contentType, 'Diplomado');
+      assert.equal(created[0].category, 'Desarrollo de software');
       assert.equal(container.querySelector('section[aria-label="Crear nuevo curso"]'), null);
       assert.match(container.textContent, /Curso creado correctamente/);
+      await click(button('Crear nuevo curso'));
+      const second = container.querySelector('section[aria-label="Crear nuevo curso"]');
+      await input(second.querySelector('input[required]:not([list])'), 'Curso sin categoría');
+      await React.act(async () => second.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+      assert.equal(created[1].category, '');
       await React.act(async () => root.render(null));
     });
     await t.test('Edit opens the selected course curriculum without changing its data', async () => {

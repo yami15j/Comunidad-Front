@@ -32,10 +32,10 @@ export function CoursesListView({ courses = [], onSelectCourse }) {
   return (
     <section className="space-y-7">
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="border-l-[3px] border-brand py-1 pl-4 sm:pl-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-brand">Mi aprendizaje</p>
-          <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">Tu próximo paso, aquí.</h1>
-          <p className="mt-2 max-w-xl text-xs leading-6 text-subtle sm:text-sm">Todos tus programas en un solo lugar. Elige qué aprender y avanza a tu ritmo.</p>
+        <div className="border-l-2 border-brand pl-3">
+          <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-brand">Mi aprendizaje</p>
+          <h1 className="mt-1 text-lg font-extrabold leading-tight tracking-tight text-ink sm:text-xl">Tu próximo paso, aquí.</h1>
+          <p className="mt-1 max-w-xl text-[11px] leading-5 text-subtle">Todos tus programas en un solo lugar. Elige qué aprender y avanza a tu ritmo.</p>
         </div>
         <span className="self-start rounded-full border border-brand-line bg-brand-soft px-3 py-1.5 text-[10px] font-semibold text-brand sm:self-center">{courses.length} {courses.length === 1 ? 'programa disponible' : 'programas disponibles'}</span>
       </header>
@@ -80,12 +80,6 @@ export function CoursesListView({ courses = [], onSelectCourse }) {
             <option value="completed">Completados</option>
           </select>
         </div>
-      </div>
-      <div className="flex items-center justify-between text-[11px] text-subtle">
-        <p>
-          {filtered.length} {filtered.length === 1 ? "programa" : "programas"}
-        </p>
-        <p>Tu formación, a tu ritmo</p>
       </div>
       {filtered.length ? (
         <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 [&>article]:max-w-none [&>article>div:first-child]:!h-24 [&>article>div:last-child]:!p-2.5 [&_article_h3]:!text-sm [&_article_h3]:!leading-5 [&_article_.my-4]:!my-1.5 [&_article_.mb-3]:!mb-1.5 [&_article_.mt-3]:!mt-1.5 [&_article_p.leading-5]:!leading-4 [&_article_.space-y-3]:!space-y-1.5 [&_article_.pt-3]:!pt-2 [&_article_.btn]:!min-h-8 [&_article_.btn]:!py-1.5 [&_article_.btn]:!text-[11px]">

@@ -1,5 +1,5 @@
 import React from "react";
-import { Award, Download, Share2, ShieldCheck } from "lucide-react";
+import { Award, Download, ShieldCheck } from "lucide-react";
 
 export function CertificatesView({ user }) {
   const certificateData = {
@@ -122,17 +122,6 @@ export function CertificatesView({ user }) {
           <span>Descargar Diploma Oficial (PDF)</span>
         </button>
 
-        <button
-          className="btn btn-secondary gap-2"
-          onClick={() =>
-            alert(
-              "Generando enlace para añadir insignia a tu perfil de LinkedIn...",
-            )
-          }
-        >
-          <Share2 size={16} />
-          <span>Añadir a LinkedIn Profile</span>
-        </button>
       </div>
     </div>
   );
