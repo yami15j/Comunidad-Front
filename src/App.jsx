@@ -138,7 +138,7 @@ function updateLessonDataInCourse(course, lessonId, updater) {
 export function App() {
   const [passwordRecovery, setPasswordRecovery] = useState(() => readPasswordRecovery(window.location));
   useEffect(() => {
-    if (passwordRecovery) window.history.replaceState({}, '', '/recuperar-contrasena');
+    if (passwordRecovery) window.history.replaceState({}, '', passwordRecovery.activation ? '/activar-cuenta' : '/recuperar-contrasena');
   }, [passwordRecovery]);
   const { theme, toggleTheme } = useTheme();
 
@@ -1086,8 +1086,10 @@ export function App() {
   };
 
   const handleCreateUser = async (input) => {
+    const generation = authGeneration.current;
     const created = await api.users.create(input);
-    setUsers((current) => [created, ...current]);
+    if (generation !== authGeneration.current) return created;
+    setUsers((current) => [created, ...current.filter((item) => item.id !== created.id)]);
     await refreshAdminDashboard();
     return created;
   };
@@ -1516,6 +1518,7 @@ export function App() {
               onUpdateUserRole={handleUpdateUserRole}
               onAssignUserToCourse={handleAssignUserToCourse}
               onCreateUser={handleCreateUser}
+              onResendInvitation={api.users.resendInvitation}
               onEditUser={async (id, input) => {
                 const generation = authGeneration.current;
                 const saved = await api.users.update(id, input);

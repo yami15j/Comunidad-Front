@@ -185,6 +185,65 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       assert.match(container.textContent, /Contraseña actualizada/);
       await React.act(async () => root.render(null));
     });
+    await t.test('emailed invitation and recovery links only submit credentials after the form is sent', async () => {
+      const { PasswordRecoveryView, readPasswordRecovery } = await server.ssrLoadModule('/src/views/PasswordRecoveryView.jsx');
+      const { api } = await server.ssrLoadModule('/src/services/api.js');
+      const methods = { activateAccount: api.activateAccount, resetPasswordWithLink: api.resetPasswordWithLink };
+      const calls = [];
+      const token = 'a'.repeat(56);
+      const challenge = 'b'.repeat(64);
+      try {
+        for (const [pathname, method, confirmation] of [
+          ['/activar-cuenta', 'activateAccount', /Tu cuenta está lista/],
+          ['/recuperar-contrasena', 'resetPasswordWithLink', /Contraseña actualizada/],
+        ]) {
+          calls.length = 0;
+          api[method] = async (...args) => calls.push(args);
+          const recovery = readPasswordRecovery({ pathname, hash: `#token=${token}&challenge=${challenge}` });
+          await mount(PasswordRecoveryView, { recovery, onDone: () => {} });
+          assert.deepEqual(calls, []);
+          for (const field of container.querySelectorAll('input')) await input(field, 'test-password');
+          await React.act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+          assert.deepEqual(calls, [[token, 'test-password', challenge]]);
+          assert.match(container.textContent, confirmation);
+          await mount(() => null, {});
+        }
+      } finally {
+        Object.assign(api, methods);
+        await mount(() => null, {});
+      }
+    });
+    await t.test('the admin can invite students and mentors without a password and retry a failed invitation', async () => {
+      const { AdminView } = await server.ssrLoadModule('/src/views/AdminView.jsx');
+      const student = { id: 'student', fullName: 'Test Student', email: 'student@example.com', role: 'estudiante' };
+      const created = [];
+      const resent = [];
+      await mount(AdminView, {
+        currentView: 'admin-users', courses: [], liveClasses: [], mentors: [], users: [student],
+        onCreateUser: async data => { created.push(data); return { ...student, invitationStatus: 'failed' }; },
+        onResendInvitation: async id => resent.push(id),
+      });
+      await click(button('Registrar usuario'));
+      const dialog = document.querySelector('[role="dialog"]');
+      assert.equal(dialog.querySelector('input[type="password"]'), null);
+      await input(dialog.querySelector('#admin-new-user-name'), student.fullName);
+      await input(dialog.querySelector('#admin-new-user-email'), student.email);
+      await React.act(async () => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+      assert.deepEqual(created, [{ fullName: student.fullName, email: student.email, company: '', role: 'estudiante' }]);
+      assert.match(container.querySelector('[role="alert"]').textContent, /el correo quedó pendiente/);
+      await click(container.querySelector('[aria-label="Enviar enlace de acceso a Test Student"]'));
+      assert.deepEqual(resent, [student.id]);
+      assert.match(container.querySelector('[role="status"]').textContent, /Se envió un enlace/);
+      await click(button('Registrar mentor'));
+      const mentorDialog = document.querySelector('[role="dialog"]');
+      assert.equal(mentorDialog.querySelector('#admin-new-user-role').value, 'mentor');
+      assert.equal(mentorDialog.querySelector('input[type="password"]'), null);
+      await input(mentorDialog.querySelector('#admin-new-user-name'), 'Test Mentor');
+      await input(mentorDialog.querySelector('#admin-new-user-email'), 'mentor@example.com');
+      await React.act(async () => mentorDialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+      assert.deepEqual(created[1], { fullName: 'Test Mentor', email: 'mentor@example.com', company: '', role: 'mentor' });
+      await mount(() => null, {});
+    });
     await t.test('forgot password sends the entered email and shows the recovery confirmation', async () => {
       const { LoginView } = await server.ssrLoadModule('/src/views/LoginView.jsx');
       let requested;

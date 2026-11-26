@@ -13,6 +13,7 @@ import {
   Edit,
   Search,
   UserPlus,
+  Mail,
   ChevronRight,
   ChevronLeft,
   Activity,
@@ -32,6 +33,9 @@ function sessionCalendar(item) {
   if (Number.isNaN(date.getTime())) return { day: item.date?.split(" ")[0] || "--", month: item.date?.split(" ")[1] || "Fecha", year: "" };
   return { day: date.toLocaleDateString("es-EC", { day: "2-digit" }), month: date.toLocaleDateString("es-EC", { month: "short" }).replace(".", ""), year: date.getFullYear() };
 }
+
+const emptyUserForm = { name: "", company: "", email: "", role: "estudiante", password: "" };
+const invitationRoles = ["estudiante", "mentor"];
 
 export function AdminView({
   courses,
@@ -54,6 +58,7 @@ export function AdminView({
   onAssignMentor,
   onAssignUserToCourse,
   onCreateUser,
+  onResendInvitation,
   onEditUser,
   onDeleteUser,
   currentView = "admin-overview",
@@ -190,14 +195,8 @@ export function AdminView({
   const [studentSearch, setStudentSearch] = useState("");
   const [studentPlanFilter, setStudentPlanFilter] = useState("all");
 
-  // New student form
-  const [newStudentForm, setNewStudentForm] = useState({
-    name: "",
-    company: "",
-    email: "",
-    role: "estudiante",
-    password: "",
-  });
+  const [newStudentForm, setNewStudentForm] = useState(emptyUserForm);
+  const invitesByEmail = invitationRoles.includes(newStudentForm.role);
 
   const handleCreateCourseSubmit = async (event) => {
     event.preventDefault();
@@ -372,28 +371,54 @@ export function AdminView({
 
   const handleAddStudentSubmit = async (e) => {
     e.preventDefault();
-    if (!newStudentForm.name.trim() || !newStudentForm.email.trim()) return;
+    if (savingUserId !== null || !newStudentForm.name.trim() || !newStudentForm.email.trim()) return;
     setUserActionError("");
+    setUserActionSuccess("");
     setSavingUserId("new");
     try {
-      await onCreateUser({
-        fullName: newStudentForm.name,
-        company: newStudentForm.company,
-        email: newStudentForm.email,
+      const created = await onCreateUser({
+        fullName: newStudentForm.name.trim(),
+        company: newStudentForm.company.trim(),
+        email: newStudentForm.email.trim(),
         role: newStudentForm.role,
-        password: newStudentForm.password,
+        ...(invitesByEmail ? {} : { password: newStudentForm.password }),
       });
-      setNewStudentForm({
-        name: "",
-        company: "",
-        email: "",
-        role: "estudiante",
-        password: "",
-      });
+      setNewStudentForm(emptyUserForm);
       setShowAddStudentModal(false);
-      setUserActionSuccess("Usuario creado y guardado correctamente.");
+      if (invitesByEmail) {
+        setStudentSearch("");
+        setStudentPlanFilter(newStudentForm.role);
+      }
+      if (created?.invitationStatus === "failed") {
+        setUserActionError(`La cuenta de ${created.email} se creó, pero el correo quedó pendiente. Usa el ícono de correo para reenviarlo.`);
+      } else {
+        setUserActionSuccess(created?.invitationStatus === "sent"
+          ? `Cuenta creada. Se envió la invitación a ${created.email}.`
+          : "Usuario creado y guardado correctamente.");
+      }
     } catch (error) {
       setUserActionError(error.message || "No se pudo crear el usuario.");
+    } finally {
+      setSavingUserId(null);
+    }
+  };
+
+  const openUserForm = (role) => {
+    setUserActionError("");
+    setNewStudentForm({ ...emptyUserForm, role });
+    setShowAddStudentModal(true);
+  };
+
+  const handleResendInvitation = async (student) => {
+    if (savingAllUsers || savingUserId !== null) return;
+    setSavingUserId(student.id);
+    setUserActionError("");
+    setUserActionSuccess("");
+    try {
+      await onResendInvitation(student.id);
+      setUserActionSuccess(`Se envió un enlace de acceso a ${student.email}.`);
+    } catch (error) {
+      setUserActionError(error.message || "No se pudo enviar la invitación.");
     } finally {
       setSavingUserId(null);
     }
@@ -667,16 +692,15 @@ export function AdminView({
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn btn-secondary !min-h-9 !rounded-xl !px-3 !py-2 !text-xs" disabled={savingAllUsers || savingUserId !== null} onClick={() => {
-              setNewStudentForm({ name: "", company: "", email: "", role: "mentor", password: "" });
-              setShowAddStudentModal(true);
-            }}>Registrar mentor</button>
+            <button type="button" className="btn btn-secondary !min-h-9 !rounded-xl !px-3 !py-2 !text-xs" disabled={savingAllUsers || savingUserId !== null} onClick={() => openUserForm("mentor")}>Registrar mentor</button>
             <button
+              type="button"
               className="btn btn-primary btn-sm [gap:6px]"
-              onClick={() => setShowAddStudentModal(true)}
+              disabled={savingAllUsers || savingUserId !== null}
+              onClick={() => openUserForm("estudiante")}
             >
               <UserPlus size={16} />
-              <span>Registrar / Invitar Usuario</span>
+              <span>Registrar usuario</span>
             </button>
             </div>
           </div>
@@ -811,6 +835,12 @@ export function AdminView({
                       <td data-label="Acciones" className="px-3 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
                         {userDrafts[student.id] && <><button type="button" className="admin-user-cancel text-xs text-subtle" disabled={savingAllUsers || savingUserId !== null} onClick={() => { setUserDrafts(current => { const next = { ...current }; delete next[student.id]; return next; }); setAssignmentSelections(current => ({ ...current, [student.id]: [] })); }}>Cancelar</button></>}
+                        {onResendInvitation && invitationRoles.includes(student.role) && student.email && !userDrafts[student.id]?.role && (
+                          <button type="button" aria-label={`Enviar enlace de acceso a ${student.name || student.email}`} title="Enviar enlace de acceso"
+                            className="inline-flex size-8 items-center justify-center border-0 bg-transparent text-brand transition-colors hover:text-brand-hover disabled:opacity-30"
+                            disabled={savingAllUsers || savingUserId !== null}
+                            onClick={() => handleResendInvitation(student)}><Mail size={15} /></button>
+                        )}
                         <button type="button" aria-label={`Editar usuario: ${student.name}`} title="Editar usuario" disabled={savingAllUsers || savingUserId !== null}
                           className="inline-flex size-8 items-center justify-center border-0 bg-transparent text-brand transition-colors hover:text-brand-hover disabled:opacity-30"
                           onClick={() => {
@@ -928,18 +958,22 @@ export function AdminView({
       </Dialog>
       {/* Modal Registrar Alumno */}
       <Dialog open={showAddStudentModal} onClose={() => { if (savingUserId !== 'new') setShowAddStudentModal(false); }} title="Registrar nuevo usuario" className="!max-w-lg [&>div:first-child]:!px-5 [&>div:first-child]:!py-3 [&>div:first-child>h2]:!text-sm [&>div:last-child]:!p-4">
-        <p className="mb-4 text-xs text-subtle">Crea una cuenta y asigna su rol inicial.</p>
+        <p className="mb-4 text-xs text-subtle">{invitesByEmail ? "La persona recibirá un enlace por correo para elegir su contraseña." : "Crea una cuenta y asigna su rol inicial."}</p>
         {userActionError && <p role="alert" className="mb-3 text-xs">{userActionError}</p>}
             <form
               onSubmit={handleAddStudentSubmit}
+              aria-busy={savingUserId === "new"}
               className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&_label]:!mb-1.5 [&_label]:!text-[10px] [&_label]:!normal-case [&_input]:!rounded-xl [&_input]:!px-3 [&_input]:!py-2 [&_input]:!text-xs [&_select]:!rounded-xl [&_select]:!px-3 [&_select]:!py-2 [&_select]:!text-xs [&_.btn]:!min-h-9 [&_.btn]:!rounded-xl [&_.btn]:!px-3 [&_.btn]:!py-2 [&_.btn]:!text-xs [&>div:nth-of-type(3)]:sm:col-span-2"
             >
               <div>
-                <label className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
+                <label htmlFor="admin-new-user-name" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
                   Nombre Completo
                 </label>
                 <input
                   type="text"
+                  id="admin-new-user-name"
+                  disabled={savingUserId === "new"}
+                  minLength={2}
                   placeholder="Ej: Daniel Castillo"
                   value={newStudentForm.name}
                   onChange={(e) =>
@@ -954,11 +988,13 @@ export function AdminView({
               </div>
 
               <div>
-                <label className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
+                <label htmlFor="admin-new-user-company" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
                   Empresa / Negocio
                 </label>
                 <input
                   type="text"
+                  id="admin-new-user-company"
+                  disabled={savingUserId === "new"}
                   placeholder="Ej: InnoScale B2B"
                   value={newStudentForm.company}
                   onChange={(e) =>
@@ -972,11 +1008,13 @@ export function AdminView({
               </div>
 
               <div>
-                <label className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
-                  Correo Corporativo
+                <label htmlFor="admin-new-user-email" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
+                  Correo electrónico
                 </label>
                 <input
                   type="email"
+                  id="admin-new-user-email"
+                  disabled={savingUserId === "new"}
                   autoComplete="off"
                   placeholder="daniel@innoscale.com"
                   value={newStudentForm.email}
@@ -992,10 +1030,12 @@ export function AdminView({
               </div>
 
               <div>
-                <label className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
+                <label htmlFor="admin-new-user-role" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
                   Rol asignado
                 </label>
                 <select
+                  id="admin-new-user-role"
+                  disabled={savingUserId === "new"}
                   value={newStudentForm.role}
                   onChange={(e) =>
                     setNewStudentForm({
@@ -1011,12 +1051,14 @@ export function AdminView({
                 </select>
               </div>
 
-              <div>
-                <label className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
+              {!invitesByEmail && <div>
+                <label htmlFor="admin-new-user-password" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
                   Contraseña temporal
                 </label>
                 <input
                   type="password"
+                  id="admin-new-user-password"
+                  disabled={savingUserId === "new"}
                   autoComplete="new-password"
                   minLength={8}
                   required
@@ -1030,12 +1072,13 @@ export function AdminView({
                   }
                   className="w-full [padding:10px_12px] [border-radius:var(--radius-sm)] [background:var(--bg-deep)] [border:1px_solid_var(--border-medium)] text-ink text-[13px]"
                 />
-              </div>
+              </div>}
 
               <div className="flex justify-end gap-2 border-t border-line pt-3 sm:col-span-2">
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
+                  disabled={savingUserId === "new"}
                   onClick={() => setShowAddStudentModal(false)}
                 >
                   Cancelar
@@ -1045,7 +1088,7 @@ export function AdminView({
                   className="btn btn-primary btn-sm"
                   disabled={savingUserId === "new"}
                 >
-                  {savingUserId === "new" ? "Guardando…" : "Registrar Usuario"}
+                  {savingUserId === "new" ? "Guardando…" : invitesByEmail ? "Crear cuenta y enviar invitación" : "Registrar usuario"}
                 </button>
               </div>
             </form>

@@ -30,8 +30,8 @@ function permissionMessage(path) {
   return `La cuenta de esta sesión no tiene permiso para ${section}. Cierra sesión y vuelve a ingresar con tu cuenta autorizada. Si continúa, solicita que un administrador revise el rol asignado.`;
 }
 
-async function request(path, options = {}) {
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+async function request(path, options = {}, { authenticated = true } = {}) {
+  const token = authenticated ? localStorage.getItem(ACCESS_TOKEN_KEY) : null;
   const headers = new Headers(options.headers || {});
 
   if (options.body && !(options.body instanceof FormData)) {
@@ -210,6 +210,12 @@ export const api = {
   health: (options) => request("/health/db", options),
   recoverPassword: (email) => request('/auth/recover-password', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: (accessToken, password, challenge) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ accessToken, password, challenge }) }),
+  resetPasswordWithLink: (token, password, challenge) => request('/auth/reset-password-link', {
+    method: 'POST', body: JSON.stringify({ token, password, challenge }),
+  }, { authenticated: false }),
+  activateAccount: (token, password, challenge) => request('/auth/activate-account', {
+    method: 'POST', body: JSON.stringify({ token, password, challenge }),
+  }, { authenticated: false }),
   login: (email, password) =>
     request("/auth/login", {
       method: "POST",
@@ -325,6 +331,7 @@ export const api = {
     list: (options) => request("/users", options),
     create: (input) =>
       request("/users", { method: "POST", body: JSON.stringify(input) }),
+    resendInvitation: (id) => request(`/users/${id}/access-invitation`, { method: 'POST' }),
     updateRole: (id, role) =>
       request(`/users/${id}/role`, {
         method: "PATCH",
