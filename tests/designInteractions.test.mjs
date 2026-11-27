@@ -199,7 +199,7 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
         ]) {
           calls.length = 0;
           api[method] = async (...args) => calls.push(args);
-          const recovery = readPasswordRecovery({ pathname, hash: `#token=${token}&challenge=${challenge}` });
+          const recovery = readPasswordRecovery(new URL(`http://localhost:5174${pathname}#token=${token}&challenge=${challenge}`));
           await mount(PasswordRecoveryView, { recovery, onDone: () => {} });
           assert.deepEqual(calls, []);
           for (const field of container.querySelectorAll('input')) await input(field, 'test-password');
@@ -211,6 +211,58 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       } finally {
         Object.assign(api, methods);
         await mount(() => null, {});
+      }
+    });
+    await t.test('the recovery page lets users inspect passwords and explains a rejected link', async () => {
+      const { PasswordRecoveryView, readPasswordRecovery } = await server.ssrLoadModule('/src/views/PasswordRecoveryView.jsx');
+      const { api } = await server.ssrLoadModule('/src/services/api.js');
+      const previous = api.resetPasswordWithLink;
+      const recovery = readPasswordRecovery(new URL(`http://localhost:5174/recuperar-contrasena#token=${'a'.repeat(56)}&challenge=${'b'.repeat(64)}`));
+      try {
+        api.resetPasswordWithLink = async () => { throw Object.assign(new Error('Expired link'), { status: 401 }); };
+        await mount(PasswordRecoveryView, { recovery, onDone: () => {} });
+        const first = container.querySelector('#recovery-password');
+        const confirmation = container.querySelector('#recovery-confirmation');
+        await click(container.querySelector('[aria-label="Mostrar nueva contraseña"]'));
+        assert.equal(first.type, 'text');
+        assert.equal(confirmation.type, 'password');
+        await click(container.querySelector('[aria-label="Ocultar nueva contraseña"]'));
+        await input(first, 'test-password');
+        await input(confirmation, 'test-password');
+        await React.act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+        assert.match(container.querySelector('h1').textContent, /Enlace inválido o vencido/);
+        assert.equal(container.querySelector('form'), null);
+        assert.ok(button('Volver al inicio de sesión'));
+      } finally {
+        api.resetPasswordWithLink = previous;
+        await mount(() => null, {});
+      }
+    });
+    await t.test('opening the Supabase SMTP recovery email leads to the password form and back to login', async () => {
+      const { App } = await server.ssrLoadModule('/src/App.jsx');
+      const { api } = await server.ssrLoadModule('/src/services/api.js');
+      const previous = api.resetPasswordWithLink;
+      const originalUrl = window.location.href;
+      const token = 'c'.repeat(56);
+      const challenge = 'd'.repeat(64);
+      const requests = [];
+      api.resetPasswordWithLink = async (...args) => requests.push(args);
+      try {
+        window.history.replaceState({}, '', `/recuperar-contrasena#token=${token}&challenge=${challenge}`);
+        await mount(App, {});
+        assert.match(container.querySelector('h1').textContent, /Recupera tu contraseña/);
+        assert.equal(window.location.hash, '');
+        assert.equal(window.location.search, '');
+        assert.deepEqual(requests, []);
+        for (const field of container.querySelectorAll('input')) await input(field, 'test-password');
+        await React.act(async () => container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+        assert.deepEqual(requests, [[token, 'test-password', challenge]]);
+        await click(button('Iniciar sesión'));
+        assert.equal(window.location.pathname, '/login');
+      } finally {
+        api.resetPasswordWithLink = previous;
+        await mount(() => null, {});
+        window.history.replaceState({}, '', originalUrl);
       }
     });
     await t.test('the admin can invite students and mentors without a password and retry a failed invitation', async () => {
@@ -244,8 +296,9 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       assert.deepEqual(created[1], { fullName: 'Test Mentor', email: 'mentor@example.com', company: '', role: 'mentor' });
       await mount(() => null, {});
     });
-    await t.test('forgot password sends the entered email and shows the recovery confirmation', async () => {
+    await t.test('forgot password keeps the confirmation open and lets the user open Gmail in a separate tab', async (t) => {
       const { LoginView } = await server.ssrLoadModule('/src/views/LoginView.jsx');
+      const openInbox = t.mock.method(window.location, 'assign', () => {});
       let requested;
       await mount(LoginView, { onLogin: async () => {}, onRecover: async email => { requested = email; return { message: 'Si el correo está registrado, recibirás un enlace.' }; } });
       await click(button('¿Olvidaste tu contraseña?'));
@@ -254,6 +307,21 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       await React.act(async () => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
       assert.equal(requested, 'user@example.com');
       assert.match(dialog.textContent, /recibirás un enlace/);
+      const gmail = dialog.querySelector('a[href="https://mail.google.com/mail/u/"]');
+      assert.equal(gmail.textContent.trim(), 'Abrir Gmail');
+      assert.equal(gmail.target, '_blank');
+      assert.equal(openInbox.mock.callCount(), 0);
+      await input(dialog.querySelector('input[type="email"]'), 'user@Gmail.com');
+      await React.act(async () => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+      assert.equal(requested, 'user@Gmail.com');
+      assert.equal(openInbox.mock.callCount(), 0);
+      assert.equal(document.querySelector('[role="dialog"]'), dialog);
+      assert.match(dialog.querySelector('[role="status"]').textContent, /Abre tu correo en otra pestaña/);
+      const gmailLink = dialog.querySelector('a');
+      assert.equal(gmailLink.target, '_blank');
+      const inbox = new URL(gmailLink.href);
+      assert.equal(inbox.origin, 'https://mail.google.com');
+      assert.equal(inbox.searchParams.get('authuser'), 'user@gmail.com');
       await React.act(async () => root.render(null));
     });
     await t.test('administrator supervises all tickets and conversations without editing controls', async () => {

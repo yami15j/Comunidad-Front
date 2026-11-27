@@ -13,6 +13,9 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { Brand, Dialog } from "../components/ui";
+
+const gmailInbox = "https://mail.google.com/mail/u/";
+
 export function LoginView({ onLogin, onRecover }) {
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState("");
@@ -25,6 +28,12 @@ export function LoginView({ onLogin, onRecover }) {
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const recoveryAddress = recoveryEmail.trim();
+  const isGmailAddress = /@(?:gmail|googlemail)\.com$/i.test(recoveryAddress);
+  const recoveryInbox = isGmailAddress
+    ? `${gmailInbox}?${new URLSearchParams({ authuser: recoveryAddress.toLowerCase() })}`
+    : gmailInbox;
+
   async function submit(event) {
     event.preventDefault();
     if (isSubmitting) return;
@@ -220,17 +229,30 @@ export function LoginView({ onLogin, onRecover }) {
       </main>
       <Dialog open={recoveryOpen} onClose={() => { if (!recoveryBusy) setRecoveryOpen(false); }} title="Recuperar contraseña" className="max-w-sm">
         <form className="grid gap-4" onSubmit={async event => {
-          event.preventDefault(); if (recoveryBusy) return;
+          event.preventDefault(); if (recoveryBusy || recoveryMessage) return;
           setRecoveryBusy(true); setRecoveryError("");
-          try { const result = await onRecover(recoveryEmail.trim()); setRecoveryMessage(result.message); }
+          try {
+            const result = await onRecover(recoveryAddress);
+            setRecoveryMessage(result.message);
+          }
           catch (failure) { setRecoveryError(failure.message); }
           finally { setRecoveryBusy(false); }
         }}>
           <p className="text-xs leading-6 text-subtle">Escribe el correo de tu cuenta. Te enviaremos un enlace para crear una contraseña nueva.</p>
           <label className="grid gap-2 text-xs font-semibold">Correo electrónico<input type="email" autoComplete="email" required value={recoveryEmail} onChange={event => { setRecoveryEmail(event.target.value); setRecoveryMessage(""); }} disabled={recoveryBusy} /></label>
           {recoveryError && <p role="alert" className="text-xs text-danger">{recoveryError}</p>}
-          {recoveryMessage && <p role="status" className="rounded-xl border border-brand-line bg-brand-soft p-3 text-xs leading-6 text-brand">{recoveryMessage} Revisa también la carpeta de spam.</p>}
-          <button className="btn btn-primary" disabled={recoveryBusy || Boolean(recoveryMessage)}>{recoveryBusy ? "Enviando…" : "Enviar enlace de recuperación"}</button>
+          {recoveryMessage && (
+            <p role="status" className="rounded-xl border border-brand-line bg-brand-soft p-3 text-xs leading-6 text-brand">
+              {recoveryMessage} Abre tu correo en otra pestaña y sigue el enlace. Revisa también la carpeta de spam.
+            </p>
+          )}
+          {recoveryMessage ? (
+            <a className="btn btn-primary" href={recoveryInbox} target="_blank" rel="noopener noreferrer">
+              Abrir Gmail <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          ) : (
+            <button className="btn btn-primary" disabled={recoveryBusy}>{recoveryBusy ? "Enviando…" : "Enviar enlace de recuperación"}</button>
+          )}
         </form>
       </Dialog>
     </div>

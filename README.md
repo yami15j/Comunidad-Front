@@ -10,11 +10,17 @@ El administrador puede escribir un tipo propio al crear o editar un programa. Lo
 
 ## Correos de acceso
 
-El login incluye **¿Olvidaste tu contraseña?**. El usuario introduce su correo, abre el enlace enviado por Supabase y crea su nueva contraseña en `/recuperar-contrasena`. Después inicia sesión normalmente. El cambio solo se aplica a la identidad verificada por Supabase; no se solicita ni se acepta un identificador de otro usuario.
+El usuario solicita un enlace desde **¿Olvidaste tu contraseña?** y ve la confirmación en la misma pantalla. Si usa Gmail, puede abrir su bandeja en otra pestaña desde **Abrir Gmail**. El enlace del correo lleva a `/recuperar-contrasena`, donde el usuario elige y confirma su nueva contraseña. Después vuelve al inicio de sesión.
 
-En el backend de Render, configura `FRONTEND_URL=https://comunidad-front.vercel.app`, `RESEND_API_KEY` y `RESEND_FROM_EMAIL` para enviar las invitaciones de estudiantes y mentores y los enlaces de **¿Olvidaste tu contraseña?**. El dominio del remitente debe estar verificado en Resend. En Vercel, configura `VITE_API_URL=https://comdelintercambio.onrender.com` para producción. El archivo `vercel.json` habilita el acceso directo a `/activar-cuenta` y `/recuperar-contrasena`.
+En Render, configura `FRONTEND_URL=https://comunidad-front.vercel.app` y `PASSWORD_RECOVERY_PROVIDER=supabase`. Sigue la sección **Correos de acceso** del README de la API para habilitar el SMTP de Gmail y cargar la plantilla de recuperación en Supabase. Las invitaciones de estudiantes y mentores usan las variables de Resend de la API.
 
-Cuando el backend usa el correo de Supabase para recuperación, registra `${FRONTEND_URL}/recuperar-contrasena**` en Supabase Auth → URL Configuration. La confirmación de recuperación es la misma para todos los correos.
+En Vercel, configura `VITE_API_URL=https://comdelintercambio.onrender.com`. `vercel.json` habilita el acceso directo a `/activar-cuenta` y `/recuperar-contrasena`.
+
+### Probar la recuperación en localhost
+
+Inicia la API y este frontend. Configura `FRONTEND_URL=http://localhost:5174` en el `.env` de la API y `VITE_API_URL=http://localhost:3000` en el frontend. Solicita un enlace en `http://localhost:5174/login` y ábrelo en la misma computadora.
+
+Con Supabase local, puedes abrir el correo desde la bandeja de pruebas en `http://localhost:54324`.
 
 1. Use Node.js 22 or newer and run `npm install` in this directory.
 2. Set `VITE_API_URL=http://localhost:3000` in a local `.env.local` if needed. The same address is the default. Never put server credentials or service keys in Vite variables.
