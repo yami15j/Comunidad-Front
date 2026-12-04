@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { Brand, Dialog } from "../components/ui";
+import { LegalLinks } from "../components/LegalLinks";
 
 const gmailInbox = "https://mail.google.com/mail/u/";
 
@@ -223,9 +224,10 @@ export function LoginView({ onLogin, onRecover }) {
             <span className="h-px flex-1 bg-line" />
           </div>
         </div>
-        <p className="text-center text-[10px] text-subtle/70">
-          Comunidad del Intercambio · Formación que conecta
-        </p>
+        <footer className="text-center">
+          <LegalLinks className="justify-center text-xs" />
+          <p className="text-[10px] text-subtle/70">Comunidad del Intercambio</p>
+        </footer>
       </main>
       <Dialog open={recoveryOpen} onClose={() => { if (!recoveryBusy) setRecoveryOpen(false); }} title="Recuperar contraseña" className="max-w-sm">
         <form className="grid gap-4" onSubmit={async event => {

@@ -49,6 +49,8 @@ export function LibraryView({
   onSelectCourse,
   onOpenResource,
   onPlay,
+  collectionDescription = "Explorar colección",
+  allContentLabel = "Toda la biblioteca",
 }) {
   const [search, setSearch] = useState("");
   const [durations, onDuration] = useRecordingDurations();
@@ -123,7 +125,7 @@ export function LibraryView({
       <div className="space-y-6">
         <div>
           <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-subtle">
-            Explorar colección
+            {collectionDescription}
           </p>
           <nav
             aria-label="Tipos de contenido de la biblioteca"
@@ -137,7 +139,7 @@ export function LibraryView({
                 onClick={() => { setType(key); setProgramPage(1); setVideoPage(1); }}
                 className={`inline-flex shrink-0 items-center gap-2 border-b-2 bg-transparent px-0.5 pb-3 pt-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-brand ${type === key ? "border-brand text-brand" : "border-transparent text-subtle hover:border-brand/30 hover:text-brand"}`}
               >
-                <span>{label === "Todos" ? "Toda la biblioteca" : label}</span>
+                <span>{label === "Todos" ? allContentLabel : label}</span>
                 <span
                   className={`text-[10px] tabular-nums ${type === key ? "text-brand/70" : "text-subtle/70"}`}
                 >

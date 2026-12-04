@@ -12,6 +12,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Brand } from "../components/ui";
+import { LegalLinks } from "../components/LegalLinks";
 import { api } from "../services/api";
 
 export function readPasswordRecovery(location) {
@@ -185,6 +186,7 @@ export function PasswordRecoveryView({ recovery, onDone }) {
                 </form>
               </>
             )}
+            {activation && <LegalLinks newTab className="mt-5 justify-center border-t border-line pt-3 text-xs" />}
           </div>
         </section>
       </div>

@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   BookOpen,
+  BriefcaseBusiness,
   Radio,
   Film,
   Library,
@@ -26,6 +27,7 @@ export const NAVIGATION = {
       items: [
         { id: "dashboard", label: "Mi dashboard", icon: LayoutDashboard },
         { id: "courses", label: "Mis programas", icon: BookOpen },
+        { id: "business-skills", label: "Habilidades empresariales", icon: BriefcaseBusiness },
         { id: "live", label: "Clases en vivo", icon: Radio },
         { id: "replays", label: "Grabaciones", icon: Film },
       ],

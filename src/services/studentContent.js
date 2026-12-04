@@ -1,3 +1,21 @@
+const businessCategory = "Habilidades empresariales";
+
+export function courseCategories(courses) {
+  return [...new Set(["Mentorías para becas", businessCategory, ...courses
+    .map((course) => course.category?.trim())
+    .filter((category) => category && category !== "Sin categoría")])]
+    .sort((left, right) => left.localeCompare(right, "es"));
+}
+
+export function businessCoursesForStudent(courses) {
+  return courses.filter((course) => {
+    const category = (course.category || "").normalize("NFD")
+      .replace(/\p{M}/gu, "").trim().toLowerCase();
+    return /^(habilidades empresariales|emprendimiento|mentorias? de emprendimiento)$/.test(category)
+      && course.accessType !== "live" && course.modules?.length > 0;
+  });
+}
+
 export function zoomLink(value) {
   try {
     const url = new URL(value);

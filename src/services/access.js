@@ -2,6 +2,7 @@ export const ROLE_VIEWS = {
   student: [
     "dashboard",
     "courses",
+    "business-skills",
     "course-player",
     "live",
     "replays",

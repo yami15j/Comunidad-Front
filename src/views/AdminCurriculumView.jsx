@@ -4,6 +4,7 @@ import "./AdminCurriculumView.css";
 import { ArrowLeft, ImagePlus, Trash2, CheckCircle2, X, RefreshCw } from "lucide-react";
 import React, { useEffect, useState, useCallback } from "react";
 import { api } from "../services/api";
+import { courseCategories } from "../services/studentContent";
 const blankLesson = (position = 0) => ({
   title: "",
   summary: "",
@@ -264,13 +265,17 @@ export function AdminCurriculumView({
                 <ContentTypeInput value={courseForm.contentType} onChange={contentType => setCourseForm({ ...courseForm, contentType })} courses={courses} />
               </label>
               <label>
-                Categoria
+                Categoría
                 <input
+                  list="curriculum-course-categories"
                   value={courseForm.category}
                   onChange={(e) =>
                     setCourseForm({ ...courseForm, category: e.target.value })
                   }
                 />
+                <datalist id="curriculum-course-categories">
+                  {courseCategories(courses).map((category) => <option key={category} value={category} />)}
+                </datalist>
               </label>
               <label>
                 Nivel

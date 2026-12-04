@@ -70,6 +70,15 @@ Use **Accesos por programa** to grant full, content/recordings-only or live-clas
 
 Apply backend migration **20261028000300_administration_access.sql** before using these screens. Community, assessments and mentoring remain future module extensions, not advertised as completed administrative features. Backend verification and extension guidance are documented in its docs/administration.md.
 
+### Mentorías y habilidades empresariales
+
+Aplica en Supabase las migraciones del repositorio de la API **20261204000100_enrollment_module_access.sql** y **20261204000200_business_skills_course.sql**, en ese orden, antes de desplegar la API y el frontend. La segunda incorpora el curso **Habilidades empresariales y emprendimiento** con tres lecciones publicadas y ejercicios. El curso se habilita mediante matrícula.
+
+- En **Cursos y programas**, usa la categoría **Mentorías para becas** o **Habilidades empresariales** según el contenido. En **Editar contenido → Materiales de las lecciones**, selecciona la lección y adjunta documentos o enlaces.
+- En **Accesos por programa**, selecciona estudiante y programa. Elige **Todos los módulos** o **Elegir módulos**. Usa **Editar** en accesos registrados para cambiar una selección guardada. Las matrículas que ya existían comienzan con todos los módulos.
+- En **Habilidades empresariales**, solo Administración gestiona las matrículas, el contenido, las clases en vivo, las grabaciones y los avisos del programa. El profesor asignado puede consultar el curso y acompañar a sus estudiantes.
+- El menú **Habilidades empresariales** aparece para estudiantes con módulos asignados en programas de esa categoría. Con **Elegir módulos**, vincula las grabaciones a las lecciones publicadas del módulo correspondiente para que queden habilitadas.
+
 ## Tailwind design system
 
 The frontend uses Tailwind CSS 4 with the official Vite plugin. The existing sky blue, white and slate palette is retained. Shared colors, typography, radii, surfaces and components live in src/index.css; reusable brand, avatar, cards, metrics, progress, empty states and keyboard-accessible dialogs live in src/components/ui.jsx. Role navigation is defined in src/services/navigation.js. Static inline declarations across the legacy screens were migrated to Tailwind utilities; dynamic progress/video styling remains driven by state.

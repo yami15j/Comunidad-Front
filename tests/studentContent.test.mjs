@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { zoomLink, libraryItems } from "../src/services/studentContent.js";
+import { businessCoursesForStudent, courseCategories, zoomLink, libraryItems } from "../src/services/studentContent.js";
+
+test("the business section requires an assigned business course with visible modules", () => {
+  const modules = [{ id: "module", lessons: [] }];
+  const courses = [
+    { id: "scholarships", category: "Mentorías para becas", modules },
+    { id: "business", category: "Habilidades empresariales", modules },
+    { id: "entrepreneurship", category: "Mentoría de emprendimiento", modules },
+    { id: "excluded", category: "Emprendimiento", modules: [] },
+    { id: "live", category: "Emprendimiento", modules, accessType: "live" },
+  ];
+  assert.deepEqual(businessCoursesForStudent(courses).map((course) => course.id), ["business", "entrepreneurship"]);
+  assert.deepEqual(courseCategories([]), ["Habilidades empresariales", "Mentorías para becas"]);
+});
 test("only HTTPS Zoom destinations are accepted", () => {
   assert.equal(
     zoomLink("https://company.zoom.us/j/123"),

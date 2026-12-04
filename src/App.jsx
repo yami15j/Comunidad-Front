@@ -1,4 +1,5 @@
 import { studentAccessSnapshot } from "./services/studentAccess";
+import { businessCoursesForStudent } from "./services/studentContent";
 import { AdminRecordings } from "./components/AdminRecordings";
 import { LoaderCircle } from "lucide-react";
 import { Brand, EmptyState } from "./components/ui";
@@ -58,6 +59,7 @@ const VIEW_PATHS = {
   dashboard: "/panel",
   "mentor-dashboard": "/mentor",
   courses: "/programas",
+  "business-skills": "/habilidades-empresariales",
   live: "/clases-en-vivo",
   replays: "/replays",
   library: "/biblioteca",
@@ -70,6 +72,8 @@ const VIEW_PATHS = {
   "admin-live": "/administrador/sesiones",
   "admin-users": "/administrador/usuarios",
 };
+
+const STUDENT_ACCESS_ERROR = "No se pudieron actualizar tus accesos:";
 
 const viewFromPath = (pathname) => {
   if (pathname === "/administrador/contenido") return "admin-curriculum";
@@ -198,9 +202,17 @@ export function App() {
     return homeViewForRole(savedRole);
   });
 
-  const currentView = ROLE_VIEWS[currentRole]?.includes(requestedCurrentView)
+  const businessCourses = currentRole === "student" ? businessCoursesForStudent(courses) : [];
+  const mentorManagedCourses = currentRole === "mentor"
+    ? courses.filter((course) => !course.enrollmentManagedByAdmin) : [];
+  const mentorManagedSessions = currentRole === "mentor"
+    ? liveClasses.filter((session) => mentorManagedCourses.some((course) => course.id === session.courseId)) : [];
+  const roleView = ROLE_VIEWS[currentRole]?.includes(requestedCurrentView)
     ? requestedCurrentView
     : homeViewForRole(currentRole);
+  const currentView = roleView === "business-skills" && !businessCourses.length
+    ? "courses"
+    : roleView;
 
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [selectedLessonId, setSelectedLessonId] = useState(null);
@@ -425,7 +437,8 @@ export function App() {
           const updated = freshCourses.find(course => course.id === current.id);
           return updated && updated.accessType !== "live" ? preserve(current, updated) : null;
         });
-      } catch (error) { if (!controller.signal.aborted) setAppError("No se pudieron actualizar tus accesos: " + error.message); }
+        setAppError(current => current?.startsWith(STUDENT_ACCESS_ERROR) ? "" : current);
+      } catch (error) { if (!controller.signal.aborted) setAppError(STUDENT_ACCESS_ERROR + " " + error.message); }
       finally { pending = false; }
     };
     const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
@@ -1196,6 +1209,7 @@ export function App() {
         currentView={currentView}
         onNavigate={handleNavigate}
         currentRole={currentRole}
+        hasBusinessSkills={businessCourses.length > 0}
         user={user}
         liveClasses={liveClasses}
         onLogout={handleLogout}
@@ -1318,8 +1332,8 @@ export function App() {
           )}
 
           {/* Vista: Clases en Vivo & Calendario */}
-          {currentRole === "mentor" && currentView === "live" && (
-            <MentorLiveManager courses={courses} liveClasses={liveClasses}
+          {currentRole === "mentor" && currentView === "live" && mentorManagedCourses.length > 0 && (
+            <MentorLiveManager courses={mentorManagedCourses} liveClasses={mentorManagedSessions}
               onSchedule={handleAddLiveClass}
               onUpdate={async (id, input) => {
                 const generation = authGeneration.current;
@@ -1343,11 +1357,11 @@ export function App() {
           )}
 
           {/* Vista: Videoteca de Replays (Grabaciones) */}
-          {currentRole === "mentor" && currentView === "replays" && !isWatchingReplay && (
-              <RecordingUpload allowExternal={user?.role === "admin"}
+          {currentRole === "mentor" && currentView === "replays" && !isWatchingReplay && mentorManagedCourses.length > 0 && (
+              <RecordingUpload
                 showLinkEditor={false}
-                courses={courses}
-                liveClasses={liveClasses}
+                courses={mentorManagedCourses}
+                liveClasses={mentorManagedSessions}
                 onUploaded={(video) =>
                   setReplays((current) => [
                     adaptVideo(video, courses),
@@ -1384,6 +1398,18 @@ export function App() {
               onSelectCourse={handleSelectCourse}
               onOpenResource={loadLessonResource}
               onPlay={(video) => api.videos.playback(video.id)}
+            />
+          )}
+
+          {currentView === "business-skills" && (
+            <LibraryView
+              courses={businessCourses}
+              replays={replays.filter((video) => businessCourses.some((course) => course.id === video.courseId))}
+              onSelectCourse={handleSelectCourse}
+              onOpenResource={loadLessonResource}
+              onPlay={(video) => api.videos.playback(video.id)}
+              collectionDescription="Cursos, lecturas y recursos para desarrollar habilidades empresariales"
+              allContentLabel="Todo el contenido"
             />
           )}
 
@@ -1433,7 +1459,7 @@ export function App() {
             currentView === "mentor-notifications") && (
             <AnnouncementsView
               role={currentRole}
-              courses={courses}
+              courses={currentRole === "mentor" ? mentorManagedCourses : courses}
               onPublished={reloadNotifications}
             />
           )}

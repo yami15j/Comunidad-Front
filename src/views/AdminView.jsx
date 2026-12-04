@@ -1,6 +1,6 @@
 import "./AdminView.css";
 import { api } from "../services/api";
-import { zoomLink } from "../services/studentContent";
+import { courseCategories, zoomLink } from "../services/studentContent";
 import { Avatar, Dialog } from "../components/ui";
 import { MiniClassCalendar } from "../components/MiniClassCalendar";
 import { AdminMonitoring } from "../components/AdminMonitoring";
@@ -1156,7 +1156,7 @@ export function AdminView({
                     }
                     className="w-full [padding:10px_12px] [border-radius:var(--radius-sm)] [background:var(--bg-deep)] [border:1px_solid_var(--border-medium)] text-ink text-[13px]"
                   />
-                  <datalist id="existing-course-categories">{[...new Set(courses.map(course => course.category?.trim()).filter(category => category && category !== "Sin categoría"))].sort((a, b) => a.localeCompare(b, "es")).map(category => <option key={category} value={category} />)}</datalist>
+                  <datalist id="existing-course-categories">{courseCategories(courses).map(category => <option key={category} value={category} />)}</datalist>
                 </div>
 
                 <div>

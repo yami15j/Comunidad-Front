@@ -111,6 +111,8 @@ export const api = {
     send: (id,body,mentorId,options={}) => request('/mentor-chat/'+encodeURIComponent(id)+'/messages',{...options,method:'POST',body:JSON.stringify({body,mentorId})}),
   },
   administration: {
+    modules: (courseId, options) =>
+      request("/admin/courses/" + courseId + "/modules", options),
     updateMentorProfile: (id, input) => request("/admin/mentors/" + id + "/profile", { method: "PATCH", body: JSON.stringify(input) }),
     curriculum: (id, options) =>
       request("/admin/courses/" + id + "/curriculum", options),

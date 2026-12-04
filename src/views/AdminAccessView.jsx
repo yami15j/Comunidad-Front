@@ -7,6 +7,14 @@ const labels = {
   content: "Contenido y grabaciones",
   live: "Solo clases en vivo",
 };
+const emptyAccess = {
+  courseId: "",
+  studentId: "",
+  accessType: "full",
+  status: "active",
+  expiresAt: "",
+  moduleIds: null,
+};
 function localDate(value) {
   if (!value) return "";
   const date = new Date(value);
@@ -28,13 +36,30 @@ export function AdminAccessView({ courses, users, onChanged }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({
-    courseId: "",
-    studentId: "",
-    accessType: "full",
-    status: "active",
-    expiresAt: "",
-  });
+  const [form, setForm] = useState(emptyAccess);
+  const [moduleOptions, setModuleOptions] = useState(null);
+  const [moduleRetry, setModuleRetry] = useState(0);
+  const canChooseModules = data.moduleAccessAvailable === true;
+  const moduleCourseId = canChooseModules && form.accessType !== "live" && form.moduleIds !== null
+    ? form.courseId : "";
+  const moduleResult = moduleOptions?.courseId === moduleCourseId && moduleOptions.retry === moduleRetry
+    ? moduleOptions : null;
+  const modulesReady = !moduleCourseId || Boolean(moduleResult?.items);
+
+  useEffect(() => {
+    if (!moduleCourseId) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    api.administration.modules(moduleCourseId, options).then(
+      (items) => {
+        if (!options.signal.aborted) setModuleOptions({ courseId: moduleCourseId, retry: moduleRetry, items });
+      },
+      (failure) => {
+        if (!options.signal.aborted) setModuleOptions({ courseId: moduleCourseId, retry: moduleRetry, error: failure.message });
+      },
+    );
+    return () => controller.abort();
+  }, [moduleCourseId, moduleRetry]);
   const load = useCallback(
     async (signal) => {
       setLoading(true);
@@ -64,16 +89,19 @@ export function AdminAccessView({ courses, users, onChanged }) {
   }, [load]);
   async function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !modulesReady) return;
     setBusy(true);
     setError("");
     setMessage("");
     try {
+      const { moduleIds, ...fields } = form;
       const input = {
-        ...form,
+        ...fields,
         expiresAt: form.expiresAt
           ? new Date(form.expiresAt).toISOString()
           : null,
+        // An existing selection is kept when a caller assigns the same program again.
+        ...(canChooseModules && (editing || moduleIds !== null) ? { moduleIds } : {}),
       };
       if (editing) await api.administration.updateAccess(editing, input);
       else await api.administration.grantAccess(input);
@@ -119,7 +147,7 @@ export function AdminAccessView({ courses, users, onChanged }) {
               required
               disabled={!!editing || busy}
               value={form.courseId}
-              onChange={(e) => setForm({ ...form, courseId: e.target.value })}
+              onChange={(e) => setForm({ ...form, courseId: e.target.value, moduleIds: null })}
             >
               <option value="">Selecciona un curso</option>
               {courses.map((c) => (
@@ -167,8 +195,72 @@ export function AdminAccessView({ courses, users, onChanged }) {
           </label>
           <p className="text-[10px] leading-5 text-subtle">Deja la fecha vacía para un acceso sin vencimiento.</p>
           </div>
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 lg:col-span-2"><p className="max-w-md text-[10px] leading-5 text-subtle">Si el estudiante ya tiene acceso al curso, se actualizarán sus permisos.</p><div className="flex items-center gap-2">
-          <button className="btn btn-primary !min-h-9 !rounded-xl !text-xs" disabled={busy}>
+          {form.courseId && form.accessType !== "live" && data.moduleAccessAvailable === false && (
+            <p className="text-xs text-warning lg:col-span-2">La selección de módulos requiere actualizar la base de datos.</p>
+          )}
+          {form.courseId && form.accessType !== "live" && canChooseModules && (
+            <fieldset disabled={busy} className="min-w-0 rounded-xl border border-line px-4 pb-4 lg:col-span-2">
+              <legend className="px-2 text-sm font-bold text-ink">Módulos visibles para el estudiante</legend>
+              <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,16rem)_1fr] sm:items-end">
+                <label>
+                  Alcance de módulos
+                  <select
+                    value={form.moduleIds === null ? "all" : "selected"}
+                    onChange={(event) => setForm({ ...form, moduleIds: event.target.value === "all" ? null : [] })}
+                  >
+                    <option value="all">Todos los módulos</option>
+                    <option value="selected">Elegir módulos</option>
+                  </select>
+                </label>
+                <p className="text-xs leading-5 text-subtle">
+                  {form.moduleIds === null
+                    ? "Incluye todos los módulos actuales y los que se agreguen al programa."
+                    : "El estudiante verá las lecciones, materiales y grabaciones vinculadas a los módulos que marques."}
+                </p>
+              </div>
+              {moduleCourseId && (
+                <div className="mt-3">
+                  {!moduleResult && <p role="status" className="text-xs text-subtle">Consultando módulos…</p>}
+                  {moduleResult?.error && (
+                    <div role="alert" className="flex flex-wrap items-center gap-2 text-xs">
+                      <span>{moduleResult.error}</span>
+                      <button type="button" className="btn btn-secondary !min-h-8" onClick={() => setModuleRetry((value) => value + 1)}>Reintentar</button>
+                    </div>
+                  )}
+                  {moduleResult?.items?.length === 0 && <p className="text-xs text-subtle">El programa aún no tiene módulos. Puedes crearlos en el editor de contenido.</p>}
+                  {moduleResult?.items?.length > 0 && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {moduleResult.items.map((module) => (
+                        <label key={module.id} className="!flex min-h-10 items-center !gap-2 rounded-lg border border-line px-3 py-2">
+                          <input
+                            type="checkbox"
+                            className="!min-h-0 !w-4 shrink-0 accent-brand"
+                            checked={form.moduleIds.includes(module.id)}
+                            onChange={(event) => {
+                              const checked = event.target.checked;
+                              setForm((current) => ({
+                                ...current,
+                                moduleIds: checked ? [...current.moduleIds, module.id]
+                                  : current.moduleIds.filter((id) => id !== module.id),
+                              }));
+                            }}
+                          />
+                          <span className="break-words text-xs">{module.title}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  {moduleResult?.items && (
+                    <p className="mt-2 text-xs text-subtle">
+                      {form.moduleIds.length ? `${form.moduleIds.length} módulos seleccionados` : "Con cero módulos, el contenido del programa queda bloqueado."}
+                    </p>
+                  )}
+                </div>
+              )}
+            </fieldset>
+          )}
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 lg:col-span-2"><p className="max-w-md text-[10px] leading-5 text-subtle">{editing ? "Los permisos seleccionados se aplican a este acceso." : "Para revisar los módulos de una matrícula existente, usa Editar en Accesos registrados."}</p><div className="flex items-center gap-2">
+          <button className="btn btn-primary !min-h-9 !rounded-xl !text-xs" disabled={busy || !modulesReady}>
             {busy ? "Guardando..." : "Guardar acceso"}
           </button>
           {editing && (
@@ -177,13 +269,7 @@ export function AdminAccessView({ courses, users, onChanged }) {
               className="btn btn-secondary !min-h-9 !rounded-lg !text-xs"
               onClick={() => {
                 setEditing(null);
-                setForm({
-                  courseId: "",
-                  studentId: "",
-                  accessType: "full",
-                  status: "active",
-                  expiresAt: "",
-                });
+                setForm(emptyAccess);
               }}
             >
               Nuevo acceso
@@ -238,7 +324,12 @@ export function AdminAccessView({ courses, users, onChanged }) {
             const state = item.status !== "active" ? "Suspendido" : item.expires_at && new Date(item.expires_at).getTime() < clock ? "Vencido" : "Activo";
             return <article key={item.id} className="grid items-center gap-3 border-b border-line/70 px-4 py-3 transition last:border-0 hover:bg-brand-soft/15 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_130px_75px] xl:gap-4">
               <div className="flex min-w-0 items-center gap-2.5"><Avatar name={student?.fullName || "Usuario"} src={student?.avatarUrl} className="size-8 !text-[10px]" /><div className="min-w-0"><p className="break-words text-xs font-semibold text-ink">{student?.fullName || "Usuario"}</p><p className="mt-1 break-words text-[10px] text-subtle">{courses.find(course => course.id === item.course_id)?.title || "Curso"}</p><p className="mt-1 text-[9px] text-subtle">{item.suspension_count || 0} suspensiones registradas</p></div></div>
-              <p className="text-[11px] leading-5 text-muted">{labels[item.access_type] || item.access_type}</p>
+              <div className="text-[11px] leading-5 text-muted">
+                <p>{labels[item.access_type] || item.access_type}</p>
+                {canChooseModules && item.access_type !== "live" && (
+                  <p className="text-subtle">{Array.isArray(item.allowed_module_ids) ? `Módulos seleccionados: ${item.allowed_module_ids.length}` : "Todos los módulos"}</p>
+                )}
+              </div>
               <span className={"inline-flex w-fit items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-semibold " + (state === "Activo" ? "bg-success-soft text-success" : state === "Vencido" ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}><span className="size-1 rounded-full bg-current" />{state}</span>
               <div className="text-[10px] text-subtle">{item.expires_at ? <><p className="font-medium text-muted">{new Date(item.expires_at).toLocaleDateString("es-EC")}</p><p className="mt-0.5">{new Date(item.expires_at).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" })}</p></> : "Sin vencimiento"}</div>
               <div className="justify-self-end">
@@ -253,6 +344,7 @@ export function AdminAccessView({ courses, users, onChanged }) {
                   accessType: item.access_type,
                   status: item.status === "active" ? "active" : "suspended",
                   expiresAt: localDate(item.expires_at),
+                  moduleIds: item.allowed_module_ids ?? null,
                 });
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}

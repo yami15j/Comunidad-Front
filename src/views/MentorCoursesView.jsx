@@ -11,7 +11,8 @@ export function MentorCoursesView({
   onPlay,
   onRefresh,
 }) {
-  const [editingCourse, setEditingCourse] = useState(null);
+  const [editingCourseId, setEditingCourseId] = useState(null);
+  const editingCourse = courses.find((course) => course.id === editingCourseId && !course.enrollmentManagedByAdmin);
   const [email, setEmail] = useState({});
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState({});
@@ -45,7 +46,7 @@ export function MentorCoursesView({
         <div className="min-w-0 border-l-[3px] border-brand py-1 pl-4 sm:pl-5">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-brand">Tu espacio de enseñanza</p>
           <h1 className="!text-2xl font-extrabold leading-tight tracking-tight text-ink sm:!text-[28px]">Mis cursos y estudiantes</h1>
-          <p className="mt-2 max-w-xl text-xs leading-6 text-subtle sm:text-sm">Organiza tus contenidos, matricula estudiantes y acompaña su avance.</p>
+          <p className="mt-2 max-w-xl text-xs leading-6 text-subtle sm:text-sm">Organiza tus contenidos y acompaña el avance de tus estudiantes.</p>
           <span className="mt-2 inline-block rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-semibold text-muted">{courses.length} {courses.length === 1 ? 'curso asignado' : 'cursos asignados'}</span>
         </div>
       <button
@@ -72,7 +73,9 @@ export function MentorCoursesView({
         <article className="card grid !gap-4 !space-y-0 !rounded-2xl !p-4 sm:!p-5 [&_details]:!rounded-xl [&_details]:!bg-elevated/30 [&_details]:!p-3 [&_summary]:!text-xs [&_details_p]:text-xs [&_details_p]:leading-6" key={course.id}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="!text-lg font-bold tracking-tight">{course.title}</h2>
-            <button className="btn btn-primary !min-h-9 !rounded-xl !px-4 !py-2 !text-xs" onClick={() => setEditingCourse(course)}>Editar contenido</button>
+            {!course.enrollmentManagedByAdmin && (
+              <button className="btn btn-primary !min-h-9 !rounded-xl !px-4 !py-2 !text-xs" onClick={() => setEditingCourseId(course.id)}>Editar contenido</button>
+            )}
           </div>
           <p className="-mt-2 text-xs leading-6 text-subtle">{course.description || course.tagline}</p>
           <div className="flex flex-wrap gap-2 text-[10px] font-semibold text-muted">
@@ -107,7 +110,7 @@ export function MentorCoursesView({
                 </section>
               ))
             ) : (
-              <p className="text-subtle">Aún no tiene módulos publicados. Agrega el primero desde Editar contenido.</p>
+              <p className="text-subtle">{course.enrollmentManagedByAdmin ? "Aún no tiene módulos publicados." : "Aún no tiene módulos publicados. Agrega el primero desde Editar contenido."}</p>
             )}
           </details>
           <details>
@@ -124,18 +127,24 @@ export function MentorCoursesView({
               <p>No hay estudiantes matriculados.</p>
             )}
           </details>
-          <form
-            onSubmit={(event) => enroll(event, course.id)}
-            className="!mt-0 grid !gap-3 rounded-xl border border-line bg-elevated/40 p-3 sm:p-4 lg:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:!grid-cols-2 md:items-end"
-          >
-            <EnrollmentStudentFields courseId={course.id} value={email[course.id] || ''} disabled={!!busy}
-              onChange={value => setEmail(current => ({ ...current, [course.id]: value }))} />
-            <button className="btn btn-primary !min-h-10 !w-full !rounded-xl !px-4 !py-2.5 !text-xs md:!w-auto" disabled={!!busy}>
-              {busy === course.id
-                ? "Matriculando..."
-                : "Matricular en este curso"}
-            </button>
-          </form>
+          {course.enrollmentManagedByAdmin ? (
+            <p className="rounded-xl border border-line bg-elevated/40 p-3 text-xs text-subtle">
+              Administración gestiona el contenido, las clases y los accesos de este curso.
+            </p>
+          ) : (
+            <form
+              onSubmit={(event) => enroll(event, course.id)}
+              className="!mt-0 grid !gap-3 rounded-xl border border-line bg-elevated/40 p-3 sm:p-4 lg:!grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:!grid-cols-2 md:items-end"
+            >
+              <EnrollmentStudentFields courseId={course.id} value={email[course.id] || ''} disabled={!!busy}
+                onChange={value => setEmail(current => ({ ...current, [course.id]: value }))} />
+              <button className="btn btn-primary !min-h-10 !w-full !rounded-xl !px-4 !py-2.5 !text-xs md:!w-auto" disabled={!!busy}>
+                {busy === course.id
+                  ? "Matriculando..."
+                  : "Matricular en este curso"}
+              </button>
+            </form>
+          )}
           {message[course.id] && <p role="status">{message[course.id]}</p>}
           <p className="border-t border-line pt-3 text-[11px] text-subtle">
             {
@@ -149,7 +158,7 @@ export function MentorCoursesView({
           </p>
         </article>
       ))}
-      <Dialog open={Boolean(editingCourse)} onClose={() => setEditingCourse(null)} title={editingCourse ? 'Contenido de ' + editingCourse.title : 'Editar contenido'} className="!max-w-2xl !max-h-[78dvh] [&>div:first-child]:!px-5 [&>div:first-child]:!py-3 [&>div:first-child>h2]:!text-sm [&>div:last-child]:!p-4">
+      <Dialog open={Boolean(editingCourse)} onClose={() => setEditingCourseId(null)} title={editingCourse ? 'Contenido de ' + editingCourse.title : 'Editar contenido'} className="!max-w-2xl !max-h-[78dvh] [&>div:first-child]:!px-5 [&>div:first-child]:!py-3 [&>div:first-child>h2]:!text-sm [&>div:last-child]:!p-4">
         {editingCourse && <AdminCurriculumView key={editingCourse.id} courses={[editingCourse]} initialCourseId={editingCourse.id}
           embedded mentorMode onCourseUpdated={onRefresh} />}
       </Dialog>
