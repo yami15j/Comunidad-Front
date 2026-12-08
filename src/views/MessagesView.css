@@ -7,7 +7,7 @@
  .messages-page > header { @apply shrink-0 border-l-[3px] border-brand py-1 pl-4; }
  .messages-page > header h1 { @apply text-xl font-extrabold tracking-tight; }
  .messages-page > header p { @apply mt-1 text-xs leading-5 text-subtle; }
- .messages-layout { @apply grid min-h-0 flex-1 gap-4 overflow-hidden md:grid-cols-[280px_minmax(0,1fr)]; }
+ .messages-layout { @apply grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-4 overflow-hidden md:grid-cols-[280px_minmax(0,1fr)]; }
  .messages-layout--direct { @apply grid-cols-1 md:grid-cols-1; }
  .messages-layout--direct .messages-conversation { @apply rounded-xl shadow-sm; }
  .messages-layout--direct .messages-conversation-heading { @apply px-6 py-5; }
@@ -27,7 +27,7 @@
  .message-contact[aria-pressed=true] { @apply border-l-brand bg-brand-soft; }
  .messages-conversation { @apply flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel; }
  .messages-conversation-heading { @apply flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-5 py-4; }
- .messages-conversation-heading h2 { @apply text-sm font-bold tracking-tight; }
+ .messages-conversation-heading h2 { @apply text-sm font-bold tracking-tight [overflow-wrap:anywhere]; }
  .messages-profile-button { @apply inline-flex items-center gap-1.5 rounded-full border border-brand-line bg-brand-soft px-3 py-2 text-[11px] font-semibold text-brand transition hover:border-brand; }
  .messages-day { @apply my-1 flex shrink-0 items-center justify-center text-[9px] text-subtle; }
  .messages-day span { @apply rounded-full bg-elevated px-3 py-1.5; }
@@ -55,5 +55,9 @@
   .message-contact { @apply max-w-52 gap-1 px-3 py-2; }
   .messages-compose { @apply gap-2 p-2; }
   .messages-compose .btn { @apply px-2 text-[10px]; }
+  .messages-layout--direct .messages-conversation-heading { @apply px-3 py-3; }
+  .messages-layout--direct .messages-compose { @apply gap-2 px-2 py-2; }
+  .messages-layout--direct .messages-compose textarea { @apply px-3 text-base; }
+  .messages-layout--direct .messages-compose .btn { @apply px-3 text-xs; }
  }
 }

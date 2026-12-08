@@ -109,7 +109,7 @@ export function Header({
             <ChevronRight size={10} />
             <span>{ROLE_LABELS[currentRole]}</span>
           </div>
-          <p className="truncate text-sm font-bold tracking-tight sm:mt-1">
+          <p className="break-words text-sm font-bold leading-tight tracking-tight sm:mt-1 sm:truncate">
             {page.label}
           </p>
         </div>

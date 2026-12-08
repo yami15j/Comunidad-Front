@@ -144,8 +144,15 @@ export function TicketsView({ user, searchTerm = "", initialTicketId = null, sid
     const created = await api.tickets.createOption(input, { signal });
     if (!signal.aborted) { setCustomOptions(rows => [...rows.filter(option => option.id !== created.id), created]); setOptionsError(''); }
   }} />;
-  return <section className="tickets-page" data-chat-open={Boolean(selected)}>
-    {!selected && <div className="tickets-heading"><div className="support-heading-search"><input aria-label="Buscar tickets" placeholder="Buscar asunto o etiqueta…" value={query} onChange={event => setQuery(event.target.value)} /></div><div className="flex flex-wrap items-center gap-2"><button className="btn btn-secondary" disabled={!filtered.length} onClick={exportTickets}><Download size={16} /> Exportar</button><button className="btn btn-secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={16} /> Actualizar</button><select aria-label="Filtrar por etiqueta" value={labelFilter} onChange={event => setLabelFilter(event.target.value)}><option value="">Todas las etiquetas</option>{labels.map(label => <option key={label}>{label}</option>)}</select></div></div>}
+  return <section className="tickets-page responsive-table-container" data-chat-open={Boolean(selected)}>
+    {!selected && <div className="tickets-heading">
+      <div className="support-heading-search"><input aria-label="Buscar tickets" placeholder="Buscar asunto o etiqueta…" value={query} onChange={event => setQuery(event.target.value)} /></div>
+      <div className="support-heading-actions">
+        <button className="btn btn-secondary" disabled={!filtered.length} onClick={exportTickets}><Download size={16} /> Exportar</button>
+        <button className="btn btn-secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={16} /> Actualizar</button>
+        <select aria-label="Filtrar por etiqueta" value={labelFilter} onChange={event => setLabelFilter(event.target.value)}><option value="">Todas las etiquetas</option>{labels.map(label => <option key={label}>{label}</option>)}</select>
+      </div>
+    </div>}
     {error && <p role="alert" className="tickets-error">{error} <button className="btn btn-secondary" onClick={() => setRevision(value => value + 1)}>Reintentar</button></p>}
     {!selected && support && <div className="flex shrink-0 flex-wrap items-center gap-2">{sidebarFilter === undefined && <button type="button" className="btn btn-secondary" onClick={() => setOptionsOpen(true)}>Mis etiquetas y estados</button>}<select aria-label="Filtrar por estado personalizado" className="rounded-lg border border-line bg-surface px-3 py-2 text-xs" value={customFilter} onChange={event => { setCustomFilter(event.target.value); setTicketPage(0); }}><option value="">Todos los estados personalizados</option>{customOptions.filter(option => option.kind === 'status').map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select></div>}
     {!selected && !staff && <CreateTicket busy={busy} onCreate={input => perform(options => api.tickets.create(input, options))} />}
@@ -156,23 +163,35 @@ export function TicketsView({ user, searchTerm = "", initialTicketId = null, sid
     </div>
     <div className="tickets-layout" data-detail-open={Boolean(selected)}>
       {!selected && <div className="support-table-card">
-      <div className="support-table-scroll"><table className="support-table"><thead><tr><th>Ticket ID</th><th>Asunto</th><th>Estudiante</th><th>Responsable</th><th>Estado</th><th><button className="inline-flex items-center gap-2" onClick={() => setOldestFirst(value => !value)}>Fecha <ArrowUpDown size={13} /></button></th><th>Acciones</th></tr></thead>
-      <tbody>{loading ? <tr><td colSpan={7}><p className="support-table-empty" role="status">Cargando tickets…</p></td></tr> : !listed.length ? <tr><td colSpan={7}><div className="support-table-empty"><MessageSquare size={28} /><strong>No hay tickets para mostrar</strong><p>Las solicitudes aparecerán aquí. Prueba con otros filtros.</p></div></td></tr> : listed.map(ticket => <tr key={ticket.id} className={"support-ticket-row " + (selectedId === ticket.id ? "support-row-selected" : "")} onClick={event => {
+      {!loading && listed.length > 0 && <div className="support-mobile-sort">
+        <button type="button" className="btn btn-secondary" aria-label="Cambiar orden de los tickets por fecha" onClick={() => setOldestFirst(value => !value)}>
+          <ArrowUpDown size={14} aria-hidden="true" /> {oldestFirst ? "Más antiguos primero" : "Más recientes primero"}
+        </button>
+      </div>}
+      <div className="support-table-scroll"><table role="table" aria-label="Tickets de soporte" className="support-table responsive-table"><thead role="rowgroup"><tr role="row">
+        {["Ticket ID", "Asunto", "Estudiante", "Responsable", "Estado"].map(label => <th key={label} role="columnheader" scope="col">{label}</th>)}
+        <th role="columnheader" scope="col" aria-sort={oldestFirst ? "ascending" : "descending"}>
+          <span className="support-card-date-label">Fecha</span>
+          <button className="support-desktop-sort" onClick={() => setOldestFirst(value => !value)}>Fecha <ArrowUpDown size={13} /></button>
+        </th>
+        <th role="columnheader" scope="col">Acciones</th>
+      </tr></thead>
+      <tbody role="rowgroup">{loading ? <tr role="row"><td role="cell" colSpan={7}><p className="support-table-empty" role="status">Cargando tickets…</p></td></tr> : !listed.length ? <tr role="row"><td role="cell" colSpan={7}><div className="support-table-empty"><MessageSquare size={28} /><strong>No hay tickets para mostrar</strong><p>Las solicitudes aparecerán aquí. Prueba con otros filtros.</p></div></td></tr> : listed.map(ticket => <tr role="row" key={ticket.id} className={"support-ticket-row " + (selectedId === ticket.id ? "support-row-selected" : "")} onClick={event => {
         if (event.target.closest("button, select, input, a, textarea")) return;
         ++selectionVersion.current;
         setSelectedId(ticket.id);
       }}>
-      <td><span className="whitespace-nowrap font-mono text-[11px] text-subtle">#{String(ticket.id).slice(-6).toUpperCase()}</span></td>
-      <td><button className="ticket-subject" onClick={() => { ++selectionVersion.current; setSelectedId(ticket.id); }}>{ticket.subject}</button><div className="ticket-labels mt-1.5">{ticket.labels?.map(label => <em key={label}>{label}</em>)}</div></td>
-      <td><div className="flex items-center gap-2"><Avatar src={ticket.student_avatar_url} name={ticket.student_name || "Estudiante"} className="size-9" /><span className="whitespace-nowrap text-xs">{ticket.student_name || "Estudiante"}</span></div></td>
-      <td><span className="text-xs text-muted">{"Soporte"}</span></td>
-      <td>{support ? <select className="support-status-select" data-status={ticket.status} aria-label={"Cambiar estado: " + ticket.subject} value={ticket.custom_status_id ? "custom:" + ticket.custom_status_id : ticket.status} disabled={busy} onChange={event => {
+      <td role="cell" data-label="Ticket ID"><span className="whitespace-nowrap font-mono text-[11px] text-subtle">#{String(ticket.id).slice(-6).toUpperCase()}</span></td>
+      <td role="cell" data-label="Asunto" data-wide=""><button className="ticket-subject" onClick={() => { ++selectionVersion.current; setSelectedId(ticket.id); }}>{ticket.subject}</button><div className="ticket-labels mt-1.5">{ticket.labels?.map(label => <em key={label}>{label}</em>)}</div></td>
+      <td role="cell" data-label="Estudiante" data-wide=""><div className="flex min-w-0 items-center gap-2"><Avatar src={ticket.student_avatar_url} name={ticket.student_name || "Estudiante"} className="size-9" /><span className="support-person-name text-xs">{ticket.student_name || "Estudiante"}</span></div></td>
+      <td role="cell" data-label="Responsable"><span className="text-xs text-muted">{"Soporte"}</span></td>
+      <td role="cell" data-label="Estado">{support ? <select className="support-status-select" data-status={ticket.status} aria-label={"Cambiar estado: " + ticket.subject} value={ticket.custom_status_id ? "custom:" + ticket.custom_status_id : ticket.status} disabled={busy} onChange={event => {
         const nextStatus = event.target.value;
         if (nextStatus === ticket.status) return;
         perform(options => nextStatus.startsWith('custom:') ? api.tickets.customStatus(ticket.id, nextStatus.slice(7), options) : api.tickets.setStatus(ticket.id, nextStatus, options), false);
       }}>{Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}<optgroup label="Mis estados personalizados">{customOptions.filter(option => option.kind === "status").map(option => <option key={option.id} value={"custom:" + option.id}>{option.name}</option>)}</optgroup></select> : <span className="support-status" data-status={ticket.status}><span className="size-1.5 rounded-full bg-current" />{ticketStatusLabel(ticket)}</span>}</td>
-      <td><time className="whitespace-nowrap text-[11px] text-subtle" dateTime={ticket.created_at}>{new Date(ticket.created_at).toLocaleDateString("es-EC",{day:"2-digit",month:"short",year:"numeric"})}</time></td>
-      <td><div className="flex gap-1"><button className="support-row-action support-chat-action" title="Abrir chat" aria-label={"Abrir ticket: " + ticket.subject} onClick={() => { ++selectionVersion.current; setSelectedId(ticket.id); }}><MessageSquare size={16} /></button>{support && <button className="support-row-action support-delete-action" title="Eliminar ticket" disabled={busy} aria-label={"Eliminar ticket: " + ticket.subject} onClick={() => { setDeleteError(""); setTicketToDelete(ticket); }}><Trash2 size={15} /></button>}</div></td>
+      <td role="cell" data-label="Fecha"><time className="text-[11px] text-subtle" dateTime={ticket.created_at}>{new Date(ticket.created_at).toLocaleDateString("es-EC",{day:"2-digit",month:"short",year:"numeric"})}</time></td>
+      <td role="cell" data-label="Acciones"><div className="flex flex-wrap gap-1"><button className="support-row-action support-chat-action" title="Abrir chat" aria-label={"Abrir ticket: " + ticket.subject} onClick={() => { ++selectionVersion.current; setSelectedId(ticket.id); }}><MessageSquare size={16} /></button>{support && <button className="support-row-action support-delete-action" title="Eliminar ticket" disabled={busy} aria-label={"Eliminar ticket: " + ticket.subject} onClick={() => { setDeleteError(""); setTicketToDelete(ticket); }}><Trash2 size={15} /></button>}</div></td>
       </tr>)}</tbody></table></div>
       <footer className="support-table-footer"><label>Mostrar<select aria-label="Tickets por página" value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setTicketPage(0); }}>{[10,15,25,50].map(size => <option key={size}>{size}</option>)}</select>por página</label><nav className="flex items-center gap-2" aria-label="Páginas de tickets"><button className="support-row-action" aria-label="Página anterior" disabled={visiblePage === 0} onClick={() => setTicketPage(visiblePage - 1)}><ChevronLeft size={16} /></button><span className="rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-on-brand">{visiblePage + 1}</span><span className="text-xs text-subtle">de {pageCount}</span><button className="support-row-action" aria-label="Página siguiente" disabled={visiblePage === pageCount - 1} onClick={() => setTicketPage(visiblePage + 1)}><ChevronRight size={16} /></button></nav><p>{filtered.length} tickets en total</p></footer>
       </div>}

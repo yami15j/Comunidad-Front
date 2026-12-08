@@ -23,8 +23,8 @@ export function CourseAssignmentsView({ account, courses, enrollments, selected,
   return <section className="space-y-5" aria-label={`Asignación de cursos de ${account.name}`}>
     <button type="button" className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-brand" disabled={busy} onClick={onBack}><ArrowLeft size={16} />Volver a usuarios</button>
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <div><p className="text-[10px] font-bold uppercase tracking-widest text-brand">Asignación de cursos</p><h1 className="mt-1 !text-2xl">{account.name}</h1><p className="mt-1 text-xs text-subtle">{mentor ? "Mentor" : "Estudiante"} · {account.email}</p></div>
-      <div className="flex w-full min-w-0 flex-nowrap items-center gap-3 lg:w-auto lg:flex-1 lg:justify-end"><div className="relative min-w-0 flex-1 lg:max-w-[320px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" /><input aria-label={`Buscar cursos para ${account.name}`} placeholder="Buscar curso o categoría..." value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} className="w-full !pl-9 !text-xs" /></div><button type="button" className="btn btn-primary !min-h-9 !rounded-lg !px-3 !py-2 !text-xs" disabled={busy || loading || Boolean(error) || !changeCount} onClick={async () => { setSaveError(""); if (!await onSave()) setSaveError("No se guardaron todos los cambios. Revisa el aviso y vuelve a intentarlo."); }}><Save size={13} />{busy ? "Guardando..." : "Guardar cambios"}</button></div>
+      <div className="min-w-0 [overflow-wrap:anywhere]"><p className="text-[10px] font-bold uppercase tracking-widest text-brand">Asignación de cursos</p><h1 className="mt-1 !text-2xl">{account.name}</h1><p className="mt-1 text-xs text-subtle">{mentor ? "Mentor" : "Estudiante"} · {account.email}</p></div>
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:flex-nowrap lg:w-auto lg:flex-1 lg:justify-end"><div className="relative w-full min-w-0 sm:flex-1 lg:max-w-[320px]"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" /><input aria-label={`Buscar cursos para ${account.name}`} placeholder="Buscar curso o categoría..." value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} className="w-full !pl-9 !text-xs" /></div><button type="button" className="btn btn-primary w-full !min-h-9 !rounded-lg !px-3 !py-2 !text-xs sm:w-auto" disabled={busy || loading || Boolean(error) || !changeCount} onClick={async () => { setSaveError(""); if (!await onSave()) setSaveError("No se guardaron todos los cambios. Revisa el aviso y vuelve a intentarlo."); }}><Save size={13} />{busy ? "Guardando..." : "Guardar cambios"}</button></div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3">
 
@@ -34,7 +34,7 @@ export function CourseAssignmentsView({ account, courses, enrollments, selected,
       <span className="inline-flex items-center gap-2 py-1 text-[11px] font-medium text-emerald-800"><strong className="text-sm font-extrabold tabular-nums">{assigned}</strong>{mentor ? "asignados" : "matriculados"}</span>
       <span className="inline-flex items-center gap-2 py-1 text-[11px] font-medium text-brand"><strong className="text-sm font-extrabold tabular-nums">{changeCount}</strong>cambios pendientes</span>
     </div>
-    <div className="relative -top-10 space-y-5">
+    <div className="relative space-y-5 sm:-top-10">
     <p className="text-xs text-subtle">{mentor ? "Selecciona los cursos que impartirá este mentor. Los cursos de otro mentor se reasignarán al guardar." : "Marca para matricular o reactivar. Desmarca para suspender. Los cambios se aplican al guardar."}</p>
     {error && <div role="alert">{error}<button className="btn btn-secondary ml-3" onClick={onRetry}>Reintentar</button></div>}
     {saveError && <p role="alert">{saveError}</p>}

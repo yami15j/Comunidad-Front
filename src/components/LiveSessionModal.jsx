@@ -13,7 +13,7 @@ export function LiveSessionModal({ isOpen, onClose, liveClass, fullPage = false 
   return (
     <Container {...(fullPage ? { "aria-label": "Detalles de la clase", className: "mx-auto w-full min-w-0 max-w-6xl pb-6" } : { open: isOpen, onClose, title: "Detalles de la clase", className: "max-w-lg" })}>
       {fullPage && <button type="button" onClick={onClose} className="mb-5 inline-flex items-center gap-2 rounded-lg py-2 text-xs font-semibold text-muted transition hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"><ArrowLeft size={15} />Volver</button>}
-      <div className={fullPage ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" : "space-y-4"}>
+      <div className={fullPage ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" : "space-y-4"}>
         <section className={fullPage ? "min-w-0 overflow-hidden rounded-xl border border-line bg-surface" : "min-w-0"}>
           <div className={fullPage ? "border-b border-line bg-linear-to-br from-brand-soft/50 to-surface p-5 sm:p-6" : ""}>
             <div className="mb-3 flex flex-wrap items-center gap-3"><span className="text-[9px] font-bold uppercase tracking-[0.16em] text-brand">Detalles de la clase</span><span className="rounded-md border border-brand-line bg-surface px-2 py-1 text-[9px] font-semibold text-brand">{liveClass.badge || (ended ? "Finalizada" : "Clase programada")}</span></div>
@@ -21,9 +21,9 @@ export function LiveSessionModal({ isOpen, onClose, liveClass, fullPage = false 
             {liveClass.subtitle && <p className="mt-2 text-xs leading-5 text-subtle">{liveClass.subtitle}</p>}
           </div>
           <div className={fullPage ? "p-5 sm:p-6" : "mt-4"}>
-            <div className="grid grid-cols-2 gap-3 border-b border-line pb-4">
+            <div className="grid grid-cols-1 gap-3 border-b border-line pb-4 sm:grid-cols-2">
               <div className="flex items-start gap-2.5"><CalendarDays size={17} className="mt-0.5 shrink-0 text-brand" /><div><p className="text-[9px] text-subtle">Fecha y hora</p><p className="mt-1 text-xs font-semibold text-ink">{valid ? parsed.toLocaleDateString("es-EC", { timeZone: "America/Guayaquil", day: "numeric", month: "long" }) : "Fecha por confirmar"}</p><p className="mt-1 text-[10px] text-subtle">{valid ? parsed.toLocaleTimeString("es-EC", { timeZone: "America/Guayaquil", hour: "2-digit", minute: "2-digit" }) : ""}</p></div></div>
-              <div className="flex items-start gap-2.5 border-l border-line pl-4"><Clock3 size={17} className="mt-0.5 shrink-0 text-brand" /><div><p className="text-[9px] text-subtle">Duración de la clase</p><p className="mt-1 text-xs font-semibold text-ink">{liveClass.duration}</p></div></div>
+              <div className="flex items-start gap-2.5 border-line sm:border-l sm:pl-4"><Clock3 size={17} className="mt-0.5 shrink-0 text-brand" /><div><p className="text-[9px] text-subtle">Duración de la clase</p><p className="mt-1 text-xs font-semibold text-ink">{liveClass.duration}</p></div></div>
             </div>
             <div className="mt-4 flex items-center gap-3"><Avatar name={liveClass.mentorName} src={liveClass.mentorAvatar} className="size-9 shrink-0" /><div className="min-w-0"><p className="text-[9px] text-subtle">Tu mentor</p><p className="mt-0.5 break-words text-xs font-semibold text-ink">{liveClass.mentorName}</p></div></div>
           </div>

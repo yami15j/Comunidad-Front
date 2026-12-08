@@ -1253,7 +1253,7 @@ export function App() {
           key={currentView}
         >
           {liveSessionModalData && <LiveSessionModal fullPage isOpen onClose={() => setLiveSessionModalData(null)} liveClass={liveSessionModalData} />}
-          <div hidden={Boolean(liveSessionModalData)} className={currentView === "messages" && !liveSessionModalData ? "flex min-h-0 flex-1 flex-col" : undefined}>
+          <div hidden={Boolean(liveSessionModalData)} className={`min-w-0 ${!liveSessionModalData && currentView === "messages" ? "flex min-h-0 flex-1 flex-col" : ""} ${!liveSessionModalData && currentRole === "soporte" && currentView === "tickets" ? "md:flex md:min-h-0 md:flex-1 md:flex-col" : ""}`}>
           {appError && (
             <div
               role="alert"

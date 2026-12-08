@@ -165,7 +165,7 @@ export function AdminCurriculumView({
     });
   }
   return (
-    <section className={`academic-workspace curriculum-editor grid ${!embedded ? "curriculum-fullpage" : ""} ${embedded ? "!gap-3" : "!gap-4"}`}>
+    <section className={`academic-workspace curriculum-editor grid min-w-0 grid-cols-1 ${!embedded ? "curriculum-fullpage" : ""} ${embedded ? "!gap-3" : "!gap-4"}`}>
       {embedded && <div className="rounded-xl border border-brand-line bg-brand-soft/50 px-4 py-3">
         <p className="text-[10px] font-bold uppercase tracking-widest text-brand">Prepara tu clase</p>
         <p className="mt-1 text-xs text-subtle">Organiza los módulos, crea las lecciones y adjunta sus materiales.</p>

@@ -337,7 +337,7 @@
     @apply fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-sm lg:hidden;
   }
   .content-body {
-    @apply mx-auto w-full max-w-[1600px] flex-1 px-4 pb-12 pt-6 sm:px-6 lg:px-9 lg:pt-8 xl:px-10;
+    @apply mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 pb-12 pt-6 sm:px-6 lg:px-9 lg:pt-8 xl:px-10;
   }
   .card {
     @apply relative min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-5 shadow-panel transition-[box-shadow,border-color] duration-200 sm:p-6;
@@ -413,7 +413,7 @@
     @apply border-brand text-brand;
   }
   .table-scroll {
-    @apply w-full overflow-x-auto overscroll-x-contain rounded-2xl;
+    @apply w-full min-w-0 overflow-x-auto overscroll-x-contain rounded-2xl;
   }
   .content-body table {
     @apply w-full min-w-[680px] border-collapse text-left text-[13px];
@@ -432,6 +432,34 @@
   }
   .content-body tbody tr:last-child td {
     @apply border-b-0;
+  }
+  .responsive-table-container {
+    container-type: inline-size;
+  }
+  @container (max-width: 56rem) {
+    .content-body .responsive-table {
+      @apply block !min-w-0;
+    }
+    .responsive-table thead {
+      @apply sr-only;
+    }
+    .responsive-table tbody {
+      @apply grid grid-cols-1 gap-3 bg-canvas p-3;
+    }
+    .content-body .responsive-table tbody tr {
+      @apply grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface p-3;
+    }
+    .content-body .responsive-table td {
+      @apply block !w-auto min-w-0 border-0 !p-0 !text-left [overflow-wrap:anywhere];
+    }
+    .responsive-table td[data-label]::before {
+      content: attr(data-label);
+      @apply mb-1 block text-[10px] font-semibold text-subtle;
+    }
+    .responsive-table td[data-wide],
+    .responsive-table td[colspan] {
+      @apply col-span-full;
+    }
   }
   .academic-workspace {
     @apply space-y-6;

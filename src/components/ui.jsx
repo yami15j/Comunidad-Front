@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import { ArrowRight, BookOpen, CheckCircle2, Play, X } from "lucide-react";
 export function Brand({ light = false, compact = false, centered = false }) {
   return (
-    <div className={`flex min-w-0 items-center ${centered ? "flex-col gap-4 text-center lg:gap-5" : "gap-3"}`}>
-      <span className={`relative block shrink-0 ${centered ? "size-20 sm:size-24 lg:size-40 xl:size-48" : "size-12"}`}>
+    <div className={`flex min-w-0 items-center ${centered ? "flex-col gap-3 text-center sm:gap-4 lg:gap-5" : "gap-3"}`}>
+      <span className={`relative block shrink-0 ${centered ? "size-16 sm:size-24 lg:size-40 xl:size-48" : "size-12"}`}>
         {/* El globo blanco del PNG necesita contraste dentro de su contorno. */}
         <span
           aria-hidden="true"
@@ -24,14 +24,14 @@ export function Brand({ light = false, compact = false, centered = false }) {
             "min-w-0 leading-tight " + (light ? "text-white" : "text-ink")
           }
         >
-          <div className={`font-extrabold tracking-[0.12em] ${centered ? "text-xl sm:text-2xl lg:text-[clamp(1.8rem,3vw,3rem)]" : "text-[13px]"}`}>
+          <div className={`font-extrabold tracking-[0.12em] ${centered ? "text-lg sm:text-2xl lg:text-[clamp(1.8rem,3vw,3rem)]" : "text-[13px]"}`}>
             COMUNIDAD
           </div>
           <div
             className={
               "mt-1 font-semibold tracking-[0.17em] " +
               (centered
-                ? "text-sm lg:flex lg:items-center lg:justify-center lg:gap-3 lg:text-[clamp(.85rem,1.45vw,1.5rem)] lg:before:h-px lg:before:w-[clamp(1.75rem,5vw,5rem)] lg:before:bg-current lg:before:opacity-45 lg:after:h-px lg:after:w-[clamp(1.75rem,5vw,5rem)] lg:after:bg-current lg:after:opacity-45 "
+                ? "text-xs sm:text-sm lg:flex lg:items-center lg:justify-center lg:gap-3 lg:text-[clamp(.85rem,1.45vw,1.5rem)] lg:before:h-px lg:before:w-[clamp(1.75rem,5vw,5rem)] lg:before:bg-current lg:before:opacity-45 lg:after:h-px lg:after:w-[clamp(1.75rem,5vw,5rem)] lg:after:bg-current lg:after:opacity-45 "
                 : "text-[10px] ") +
               (light ? (centered ? "text-sky-400" : "text-sky-300") : "text-brand")
             }

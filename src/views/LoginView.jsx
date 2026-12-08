@@ -75,16 +75,16 @@ export function LoginView({ onLogin, onRecover }) {
           <div className={`absolute inset-x-0 top-0 aspect-video max-h-[56%] bg-[length:140%_auto] bg-[position:right_top] [mask-image:linear-gradient(black_57%,transparent_84%)] ${cornerArtwork}`} />
           <div className={`absolute inset-x-0 bottom-0 aspect-video max-h-[50%] bg-[length:100%_auto] bg-bottom [mask-image:linear-gradient(transparent_31%,black_59%)] ${cornerArtwork}`} />
         </div>
-        <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-4 sm:py-8 lg:pt-28 lg:pb-12">
-          <div className="mb-5 sm:mb-7 lg:hidden">
-            <Brand centered />
+        <div className="mx-auto flex w-[95%] max-w-[312px] flex-1 flex-col justify-center py-4 sm:w-full sm:max-w-[380px] sm:py-8 lg:pt-28 lg:pb-12">
+          <div className="mb-4 max-sm:-translate-y-[clamp(2rem,7dvh,3rem)] max-sm:scale-105 sm:mb-7 lg:hidden">
+            <Brand centered compact />
           </div>
-          <h1 className="text-center text-[28px] leading-tight font-extrabold tracking-[-0.045em] sm:text-4xl">
+          <h1 className="text-center text-2xl leading-tight font-extrabold tracking-[-0.045em] max-sm:-translate-y-6 sm:text-4xl">
             Inicia sesión
           </h1>
-          <form onSubmit={submit} className="mt-6 space-y-4 sm:mt-9 sm:space-y-5">
-            <label className="grid gap-2 text-xs font-semibold text-muted">
-              <span className="text-sm font-bold">Correo electrónico</span>
+          <form onSubmit={submit} className="mt-11 space-y-3 max-sm:-translate-y-4 sm:mt-9 sm:space-y-5">
+            <label className="grid gap-1.5 text-xs font-semibold text-muted sm:gap-2">
+              <span className="text-[15px] font-extrabold sm:text-sm sm:font-bold">Correo electrónico</span>
               <input
                 type="email"
                 autoComplete="email"
@@ -93,12 +93,12 @@ export function LoginView({ onLogin, onRecover }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nombre@correo.com"
-                className="w-full !rounded-[20px] text-base sm:text-sm"
+                className="w-full !rounded-[20px] text-[13px] sm:text-sm"
               />
             </label>
-            <div className="grid gap-2">
+            <div className="grid gap-1.5 sm:gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs font-semibold">
-                <label htmlFor={passwordId} className="text-sm font-bold text-muted">Contraseña</label>
+                <label htmlFor={passwordId} className="text-[15px] font-extrabold text-muted sm:text-sm sm:font-bold">Contraseña</label>
                 {onRecover && (
                   <button
                     type="button"
@@ -138,7 +138,7 @@ export function LoginView({ onLogin, onRecover }) {
                 </button>
               </div>
             </div>
-            <label className="flex w-fit origin-left -translate-y-3 scale-90 cursor-pointer items-center gap-2 text-[10px] text-muted">
+            <label className="flex w-fit origin-left -translate-y-1.5 scale-90 cursor-pointer items-center gap-2 text-[10px] text-muted sm:-translate-y-3">
               <input
                 type="checkbox"
                 className="size-3.5"
@@ -171,7 +171,7 @@ export function LoginView({ onLogin, onRecover }) {
               )}
             </button>
           </form>
-          <p className="mx-auto mt-6 max-w-xs text-center text-xs leading-5 text-muted sm:mt-8">
+          <p className="mx-auto mt-5 max-w-xs text-center text-[0.6875rem] leading-[1.15rem] text-muted max-sm:-translate-y-4 sm:mt-8 sm:text-xs sm:leading-5">
             Al ingresar a la plataforma, aceptas los{" "}
             <a href={termsPath} className="font-semibold text-brand underline underline-offset-2">Términos de uso</a>
             {" "}y la{" "}

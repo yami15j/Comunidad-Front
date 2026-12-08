@@ -156,6 +156,8 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       ] });
       const table = () => container.querySelector('table[aria-label="Progreso de estudiantes"]');
       assert.equal(table().querySelectorAll('tbody tr').length, 3);
+      assert.deepEqual([...table().querySelectorAll('tbody tr:first-child td')].map(cell => cell.dataset.label),
+        ['Estudiante', 'Curso', 'Avance', 'Estado']);
       assert.match(table().textContent, /Completado/);
       assert.match(table().textContent, /Sin lecciones/);
       await input(container.querySelector('[aria-label="Buscar estudiante"]'), 'ana');
@@ -400,6 +402,26 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       api.tickets.messages = async id => { assert.equal(id, 'target'); return [{ id: 'reply', sender_id: 'agent', body: 'Support reply', created_at: '2026-11-05T12:00:00Z' }]; };
       await mount(TicketsView, { user: { id: 'student', role: 'student' }, initialTicketId: 'target' });
       assert.match(container.querySelector('.ticket-conversation').textContent, /Support reply/);
+      await React.act(async () => root.render(null));
+    });
+    await t.test('support cards keep every field and can sort and open a ticket', async () => {
+      const { api } = await server.ssrLoadModule('/src/services/api.js');
+      const { TicketsView } = await server.ssrLoadModule('/src/views/TicketsView.jsx');
+      api.tickets.list = async () => [
+        { id: 'first', subject: 'Consulta anterior', student_id: 'student', status: 'resolved', created_at: '2026-11-04T12:00:00Z' },
+        { id: 'second', subject: 'Consulta reciente', student_id: 'student', status: 'open', created_at: '2026-11-05T12:00:00Z' },
+      ];
+      api.tickets.messages = async () => [];
+      await mount(TicketsView, { user: { id: 'student', role: 'student' } });
+      assert.ok(button('Crear ticket'));
+      const firstRow = () => container.querySelector('table[aria-label="Tickets de soporte"] tbody tr:first-child');
+      assert.deepEqual([...firstRow().querySelectorAll('td')].map(cell => cell.dataset.label),
+        ['Ticket ID', 'Asunto', 'Estudiante', 'Responsable', 'Estado', 'Fecha', 'Acciones']);
+      assert.match(firstRow().textContent, /Consulta reciente/);
+      await click(container.querySelector('button[aria-label="Cambiar orden de los tickets por fecha"]'));
+      assert.match(firstRow().textContent, /Consulta anterior/);
+      await click(firstRow().querySelector('button[aria-label="Abrir ticket: Consulta anterior"]'));
+      assert.match(container.querySelector('.ticket-conversation').textContent, /Consulta anterior/);
       await React.act(async () => root.render(null));
     });
     await t.test('support filters tickets, persists labels, and resolves while retaining a read-only conversation', async () => {

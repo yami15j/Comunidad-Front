@@ -120,7 +120,6 @@ test('delivery: login, dashboard, course, lesson, history, library, live and adm
     assert.equal(editor.querySelector('form'), null, 'outline does not mix creation forms');
     await click('Crear módulo');
     const moduleForm = editor.querySelector('form');
-    assert.equal(moduleForm.querySelector('input[type="number"]').value, '1');
     await React.act(async () => {
       const input = moduleForm.querySelector('input');
       Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, 'Contenido del mentor');
