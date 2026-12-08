@@ -7,7 +7,7 @@ import {
   Radio,
 } from "lucide-react";
 import { Brand, Avatar } from "./ui";
-import { LegalLinks } from "./LegalLinks";
+
 import { navigationForRole, ROLE_LABELS } from "../services/navigation";
 import { homeViewForRole } from "../services/access";
 export function Sidebar({
@@ -168,7 +168,7 @@ export function Sidebar({
             <LogOut size={15} />
             Cerrar sesión
           </button>
-          <LegalLinks className="mt-1 px-3 text-xs" />
+
         </div>
       </div>
     </aside>

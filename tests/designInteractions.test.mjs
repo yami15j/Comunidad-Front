@@ -1245,6 +1245,87 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
           onClose: () => {},
         });
         assert.equal(window.document.body.style.overflow, "");
+        const { NotificationBell } = await server.ssrLoadModule(
+          "/src/components/NotificationBell.jsx",
+        );
+        let bellOpen = false;
+        let markedAll = 0;
+        const now = new Date().toISOString();
+        function BellHarness() {
+          const [open, setOpen] = React.useState(bellOpen);
+          return React.createElement(NotificationBell, {
+            userId: "u-1",
+            unreadCount: 1,
+            isOpen: open,
+            onOpen: () => {
+              bellOpen = true;
+              setOpen(true);
+            },
+            onClose: () => {
+              bellOpen = false;
+              setOpen(false);
+            },
+            onMarkAllAsRead: () => {
+              markedAll++;
+            },
+            onNotificationClick: () => {},
+            notifications: [
+              {
+                id: "n-1",
+                type: "live",
+                title: "Clase en vivo hoy",
+                description: "Comienza en 15 minutos",
+                createdAt: now,
+                read: false,
+              },
+              {
+                id: "n-2",
+                type: "content",
+                title: "Lección publicada",
+                description: "Nuevo contenido disponible",
+                createdAt: now,
+                read: true,
+              },
+            ],
+          });
+        }
+        await mount(BellHarness, {});
+        await click(container.querySelector('button[aria-label^="Notificaciones"]'));
+        const popover = container.querySelector('[role="dialog"]');
+        assert.ok(popover);
+        assert.ok(popover.className.includes("sm:right-full"));
+        assert.ok(popover.className.includes("sm:mr-3"));
+        assert.match(popover.textContent, /Clase en vivo hoy/);
+        assert.match(popover.textContent, /Lección publicada/);
+        await click(
+          [...popover.querySelectorAll("button")].find((node) =>
+            node.textContent.includes("Sin leer"),
+          ),
+        );
+        assert.match(popover.textContent, /Clase en vivo hoy/);
+        assert.doesNotMatch(popover.textContent, /Lección publicada/);
+        await click(
+          [...popover.querySelectorAll("button")].find((node) =>
+            node.textContent.includes("Marcar todas como leídas"),
+          ),
+        );
+        assert.equal(markedAll, 1);
+        await React.act(async () =>
+          window.document.dispatchEvent(
+            new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+          ),
+        );
+        assert.equal(bellOpen, false);
+        assert.equal(container.querySelector('[role="dialog"]'), null);
+        await click(container.querySelector('button[aria-label^="Notificaciones"]'));
+        assert.ok(container.querySelector('[role="dialog"]'));
+        await React.act(async () =>
+          window.document.body.dispatchEvent(
+            new window.MouseEvent("mousedown", { bubbles: true }),
+          ),
+        );
+        assert.equal(container.querySelector('[role="dialog"]'), null);
+        await mount(() => null, {});
         assert.equal(window.document.body.querySelector('[role="dialog"]'), null);
       },
     );

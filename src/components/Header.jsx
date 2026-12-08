@@ -22,6 +22,12 @@ export function Header({
   currentRole,
   currentView,
   onOpenNotifications,
+  isNotificationsOpen = false,
+  onCloseNotifications,
+  notificationError,
+  onRetryNotifications,
+  onMarkAllAsRead,
+  onNotificationClick,
   unreadCount,
   notifications = [],
   theme = "light",
@@ -220,7 +226,18 @@ export function Header({
             </div>
           )}
         </div>
-        <NotificationBell userId={user?.id} notifications={notifications} unreadCount={unreadCount} onOpen={onOpenNotifications} />
+        <NotificationBell
+          userId={user?.id}
+          notifications={notifications}
+          unreadCount={unreadCount}
+          onOpen={onOpenNotifications}
+          isOpen={isNotificationsOpen}
+          onClose={onCloseNotifications}
+          notificationError={notificationError}
+          onRetry={onRetryNotifications}
+          onMarkAllAsRead={onMarkAllAsRead}
+          onNotificationClick={onNotificationClick}
+        />
         <div className="hidden h-7 w-px bg-line sm:block" />
         <div ref={profile} className="relative">
           <button

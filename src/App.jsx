@@ -17,7 +17,7 @@ import {
 
 import { Header } from "./components/Header";
 import { Sidebar } from "./components/Sidebar";
-import { NotificationsModal } from "./components/NotificationsModal";
+
 import { LiveSessionModal } from "./components/LiveSessionModal";
 
 import { LoginView } from "./views/LoginView";
@@ -1235,6 +1235,12 @@ export function App() {
                 : handleSelectCourse(course)
           }
           onOpenNotifications={() => { reloadNotifications(); setIsNotificationsOpen(true); }}
+          isNotificationsOpen={isNotificationsOpen}
+          onCloseNotifications={() => setIsNotificationsOpen(false)}
+          notificationError={notificationError}
+          onRetryNotifications={reloadNotifications}
+          onMarkAllAsRead={handleMarkAllNotificationsAsRead}
+          onNotificationClick={handleNotificationClick}
           unreadCount={unreadNotificationsCount}
           notifications={notifications}
           theme={theme}
@@ -1570,16 +1576,7 @@ export function App() {
         </main>
       </div>
 
-      {/* Modal de Notificaciones */}
-      <NotificationsModal
-        isOpen={isNotificationsOpen}
-        onClose={() => setIsNotificationsOpen(false)}
-        error={notificationError}
-        onRetry={reloadNotifications}
-        notifications={notifications}
-        onMarkAllAsRead={handleMarkAllNotificationsAsRead}
-        onNotificationClick={handleNotificationClick}
-      />
+
 
 
     </div>
