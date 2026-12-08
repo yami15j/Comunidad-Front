@@ -1,23 +1,23 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
-  Radio,
-  TrendingUp,
   Eye,
   EyeOff,
-  Mail,
-  LockKeyhole,
   AlertCircle,
   LoaderCircle,
   ArrowUpRight,
 } from "lucide-react";
+import loginBackground from "../assets/login-background.png";
+import loginFormBackground from "../assets/login-form-background.png";
 import { Brand, Dialog } from "../components/ui";
-import { LegalLinks } from "../components/LegalLinks";
+import { privacyPath, termsPath } from "../data/legalDocuments";
 
 const gmailInbox = "https://mail.google.com/mail/u/";
+const cornerArtwork =
+  "bg-(image:--login-form-background) bg-no-repeat [filter:hue-rotate(7deg)_saturate(1.08)] dark:[filter:invert(1)_hue-rotate(180deg)_saturate(1.4)_contrast(1.12)_brightness(1.45)]";
 
 export function LoginView({ onLogin, onRecover }) {
+  const passwordId = useId();
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryBusy, setRecoveryBusy] = useState(false);
@@ -49,120 +49,74 @@ export function LoginView({ onLogin, onRecover }) {
     }
   }
   return (
-    <div className="grid min-h-dvh bg-surface lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden min-h-dvh flex-col overflow-hidden bg-slate-900 px-12 py-10 lg:flex xl:px-20">
+    <div className="grid min-h-dvh grid-cols-1 bg-surface lg:grid-cols-[1.05fr_1fr]">
+      <aside className="relative isolate hidden min-h-dvh items-center justify-center overflow-hidden px-6 py-10 lg:flex xl:px-10">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-36 -right-56 size-[650px] rounded-full border border-white/5"
+          className="absolute inset-y-0 right-0 left-1 overflow-hidden rounded-l-2xl bg-slate-900 bg-cover bg-[position:40%_center]"
+          style={{ backgroundImage: `linear-gradient(180deg, rgb(5 18 36 / 70%) 0% 56%, rgb(5 18 36 / 32%) 84%), url(${loginBackground})` }}
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-14 -right-36 size-[470px] rounded-full border-[70px] border-sky-500/8"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-8 bottom-20 size-72 rounded-full border border-sky-400/10"
-        />
-        <div className="relative">
-          <Brand light />
-        </div>
-        <div className="relative my-auto max-w-lg py-20">
-          <span className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-semibold tracking-[0.05em] text-sky-200">
-            <span className="size-1.5 rounded-full bg-sky-400" />
-            TU ESPACIO DE CRECIMIENTO
-          </span>
-          <h1 className="text-[48px] leading-[1.12] font-extrabold tracking-[-0.055em] text-white xl:text-[60px]">
-            El siguiente nivel
-            <br />
-            empieza <span className="text-sky-400">contigo.</span>
-          </h1>
-          <p className="mt-6 max-w-sm text-sm leading-7 text-slate-300">
-            Conocimiento que se convierte en acción. Conecta con tus mentores y
-            avanza a tu ritmo, desde un solo lugar.
+        <div className="relative -translate-y-[6vh] text-center">
+          <Brand light centered />
+          <p className="mt-8 text-lg font-semibold text-slate-100 xl:mt-10 xl:text-xl">
+            Conecta · Aprende ·{" "}
+            <span className="relative text-sky-400 after:pointer-events-none after:absolute after:-bottom-3 after:left-1/2 after:h-3 after:w-[115%] after:-translate-x-1/2 after:-rotate-10 after:rounded-[50%] after:border-t-[3px] after:border-sky-500">
+              Crece
+            </span>
           </p>
-          <div className="mt-12 space-y-5">
-            {[
-              {
-                icon: BookOpen,
-                title: "Aprende con propósito",
-                text: "Programas y recursos para poner en práctica.",
-              },
-              {
-                icon: Radio,
-                title: "Conecta en vivo",
-                text: "Clases y conversaciones con tus mentores.",
-              },
-              {
-                icon: TrendingUp,
-                title: "Sigue tu evolución",
-                text: "Retoma tu aprendizaje donde lo dejaste.",
-              },
-            ].map((item) => (
-              <div key={item.title} className="flex items-center gap-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sky-300">
-                  <item.icon size={18} strokeWidth={1.6} />
-                </span>
-                <div>
-                  <p className="text-xs font-bold text-white">{item.title}</p>
-                  <p className="mt-1 text-[11px] text-slate-400">{item.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="relative flex items-center justify-between border-t border-white/10 pt-6 text-[10px] tracking-wide text-slate-400">
-          <span>COMUNIDAD DEL INTERCAMBIO</span>
-          <span className="flex items-center gap-2">
-            Formación & negocios
-            <ArrowUpRight size={13} />
-          </span>
         </div>
       </aside>
-      <main className="relative flex min-h-dvh flex-col px-6 py-7 sm:px-12">
-        <div className="lg:hidden">
-          <Brand />
+      <main className="relative isolate flex min-h-dvh min-w-0 flex-col bg-[#f8fafe] bg-[radial-gradient(ellipse_at_52%_46%,white_10%,#eff4fb_100%)] px-5 py-5 sm:px-12 sm:py-7 dark:bg-canvas dark:bg-none">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden dark:mix-blend-screen"
+          style={{ "--login-form-background": `url(${loginFormBackground})` }}
+        >
+          <div className={`absolute inset-x-0 top-0 aspect-video max-h-[56%] bg-[length:140%_auto] bg-[position:right_top] [mask-image:linear-gradient(black_57%,transparent_84%)] ${cornerArtwork}`} />
+          <div className={`absolute inset-x-0 bottom-0 aspect-video max-h-[50%] bg-[length:100%_auto] bg-bottom [mask-image:linear-gradient(transparent_31%,black_59%)] ${cornerArtwork}`} />
         </div>
-        <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-14 sm:py-20">
-          <span className="mb-6 flex size-12 items-center justify-center rounded-2xl border border-brand-line/70 bg-brand-soft text-brand">
-            <LockKeyhole size={22} strokeWidth={1.5} />
-          </span>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-brand">
-            BIENVENIDO A TU COMUNIDAD
-          </p>
-          <h1 className="text-[32px] leading-tight font-extrabold tracking-[-0.045em]">
-            Qué gusto verte de nuevo.
+        <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center py-4 sm:py-8 lg:pt-28 lg:pb-12">
+          <div className="mb-5 sm:mb-7 lg:hidden">
+            <Brand centered />
+          </div>
+          <h1 className="text-center text-[28px] leading-tight font-extrabold tracking-[-0.045em] sm:text-4xl">
+            Inicia sesión
           </h1>
-          <p className="mt-3 text-[13px] leading-6 text-subtle">
-            Ingresa a tu cuenta y continúa construyendo tu próximo paso.
-          </p>
-          <form onSubmit={submit} className="mt-9 space-y-5">
+          <form onSubmit={submit} className="mt-6 space-y-4 sm:mt-9 sm:space-y-5">
             <label className="grid gap-2 text-xs font-semibold text-muted">
-              Correo electrónico
-              <div className="relative">
-                <Mail
-                  size={16}
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle"
-                />
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  disabled={isSubmitting}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nombre@correo.com"
-                  className="!min-h-12 w-full !pl-10"
-                />
-              </div>
+              <span className="text-sm font-bold">Correo electrónico</span>
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                disabled={isSubmitting}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nombre@correo.com"
+                className="w-full !rounded-[20px] text-base sm:text-sm"
+              />
             </label>
-            <label className="grid gap-2 text-xs font-semibold text-muted">
-              Contraseña
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs font-semibold">
+                <label htmlFor={passwordId} className="text-sm font-bold text-muted">Contraseña</label>
+                {onRecover && (
+                  <button
+                    type="button"
+                    className="ml-auto text-brand hover:underline max-sm:-my-1 max-sm:py-1"
+                    onClick={() => {
+                      setRecoveryEmail(email);
+                      setRecoveryError("");
+                      setRecoveryMessage("");
+                      setRecoveryOpen(true);
+                    }}
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                )}
+              </div>
               <div className="relative">
-                <LockKeyhole
-                  size={16}
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-subtle"
-                />
                 <input
+                  id={passwordId}
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
@@ -170,23 +124,24 @@ export function LoginView({ onLogin, onRecover }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Ingresa tu contraseña"
-                  className="!min-h-12 w-full !pr-11 !pl-10"
+                  className="w-full !rounded-[20px] !pr-12 text-base sm:!pr-11 sm:text-sm"
                 />
                 <button
                   type="button"
                   aria-label={
                     showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                   }
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-2 text-subtle hover:text-brand"
+                  className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-subtle hover:text-brand sm:right-2 sm:size-8"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-            </label>
-            <label className="flex w-fit cursor-pointer items-center gap-2.5 text-[11px] text-muted">
+            </div>
+            <label className="flex w-fit origin-left -translate-y-3 scale-90 cursor-pointer items-center gap-2 text-[10px] text-muted">
               <input
                 type="checkbox"
+                className="size-3.5"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
               />
@@ -201,7 +156,7 @@ export function LoginView({ onLogin, onRecover }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="btn btn-primary !min-h-12 w-full !text-sm"
+              className="btn btn-primary !min-h-11 w-full !rounded-[20px] !text-sm"
             >
               {isSubmitting ? (
                 <>
@@ -210,22 +165,20 @@ export function LoginView({ onLogin, onRecover }) {
                 </>
               ) : (
                 <>
-                  Ingresar a mi plataforma
-                  <ArrowRight size={17} />
+                  Ingresar
+                  <ArrowRight size={17} aria-hidden="true" />
                 </>
               )}
             </button>
           </form>
-          {onRecover && <button type="button" className="mt-4 self-end text-xs font-semibold text-brand hover:underline" onClick={() => { setRecoveryEmail(email); setRecoveryError(""); setRecoveryMessage(""); setRecoveryOpen(true); }}>¿Olvidaste tu contraseña?</button>}
-          <div className="mt-9 flex items-center gap-3 text-[10px] text-subtle/70">
-            <span className="h-px flex-1 bg-line" />
-            <LockKeyhole size={11} />
-            <span>Tu espacio de aprendizaje</span>
-            <span className="h-px flex-1 bg-line" />
-          </div>
+          <p className="mx-auto mt-6 max-w-xs text-center text-xs leading-5 text-muted sm:mt-8">
+            Al ingresar a la plataforma, aceptas los{" "}
+            <a href={termsPath} className="font-semibold text-brand underline underline-offset-2">Términos de uso</a>
+            {" "}y la{" "}
+            <a href={privacyPath} className="font-semibold text-brand underline underline-offset-2">Política de privacidad</a>.
+          </p>
         </div>
         <footer className="text-center">
-          <LegalLinks className="justify-center text-xs" />
           <p className="text-[10px] text-subtle/70">Comunidad del Intercambio</p>
         </footer>
       </main>

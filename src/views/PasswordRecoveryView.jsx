@@ -119,7 +119,7 @@ export function PasswordRecoveryView({ recovery, onDone }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-canvas px-4 py-6 sm:px-8 sm:py-10">
       <div className="grid w-full max-w-[1040px] overflow-hidden rounded-[26px] border border-line bg-surface shadow-[0_22px_70px_-45px_rgba(15,35,84,0.45)] lg:min-h-[600px] lg:grid-cols-[0.82fr_1fr]">
-        <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-slate-900 px-6 py-5 sm:px-9 lg:px-10 lg:py-9">
+        <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-slate-900 px-6 py-5 sm:px-9 lg:px-10 lg:py-9 dark:bg-feature">
           <div aria-hidden="true" className="pointer-events-none absolute -top-36 -right-40 -z-10 size-[430px] rounded-full border-[58px] border-sky-400/10" />
           <div aria-hidden="true" className="pointer-events-none absolute -top-28 -right-28 -z-10 size-[460px] rounded-full border border-sky-300/15" />
           <Brand light />

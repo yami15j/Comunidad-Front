@@ -499,7 +499,7 @@ test("trusted role badges and authenticated forum/chat interactions", async (t) 
         localStorage.clear();
         const { App } = await server.ssrLoadModule("/src/App.jsx");
         await mount(App);
-        assert.match(container.textContent, /Ingresar a mi plataforma/);
+        assert.equal(container.querySelector('button[type="submit"]').textContent, "Ingresar");
         assert.equal(container.querySelector('a[href*="demo="]'), null);
         assert.doesNotMatch(container.textContent, /Prueba de foro y chat/);
       },

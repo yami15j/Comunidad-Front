@@ -1,5 +1,5 @@
-const termsPath = "/terminos-de-uso";
-const privacyPath = "/politica-de-privacidad";
+export const termsPath = "/terminos-de-uso";
+export const privacyPath = "/politica-de-privacidad";
 
 export const legalDocuments = [
   {
