@@ -265,23 +265,40 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
         window.history.replaceState({}, '', originalUrl);
       }
     });
-    await t.test('the admin can invite students and mentors without a password and retry a failed invitation', async () => {
+    await t.test('the admin can assign a student password and can choose an email invitation instead', async () => {
       const { AdminView } = await server.ssrLoadModule('/src/views/AdminView.jsx');
       const student = { id: 'student', fullName: 'Test Student', email: 'student@example.com', role: 'estudiante' };
       const created = [];
       const resent = [];
       await mount(AdminView, {
         currentView: 'admin-users', courses: [], liveClasses: [], mentors: [], users: [student],
-        onCreateUser: async data => { created.push(data); return { ...student, invitationStatus: 'failed' }; },
+        onCreateUser: async data => {
+          created.push(data);
+          return data.password ? student : { ...student, invitationStatus: 'failed' };
+        },
         onResendInvitation: async id => resent.push(id),
       });
       await click(button('Registrar usuario'));
-      const dialog = document.querySelector('[role="dialog"]');
+      let dialog = document.querySelector('[role="dialog"]');
+      const password = dialog.querySelector('#admin-new-user-password');
+      assert.equal(dialog.querySelector('#admin-new-user-access').value, 'password');
+      assert.equal(password.required, true);
+      assert.equal(password.minLength, 8);
+      await input(dialog.querySelector('#admin-new-user-name'), student.fullName);
+      await input(dialog.querySelector('#admin-new-user-email'), student.email);
+      await input(password, 'student-password');
+      await React.act(async () => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+      assert.deepEqual(created[0], { fullName: student.fullName, email: student.email, company: '', role: 'estudiante', password: 'student-password' });
+      assert.match(container.querySelector('[role="status"]').textContent, /puede iniciar sesión/);
+
+      await click(button('Registrar usuario'));
+      dialog = document.querySelector('[role="dialog"]');
+      await input(dialog.querySelector('#admin-new-user-access'), 'invitation');
       assert.equal(dialog.querySelector('input[type="password"]'), null);
       await input(dialog.querySelector('#admin-new-user-name'), student.fullName);
       await input(dialog.querySelector('#admin-new-user-email'), student.email);
       await React.act(async () => dialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
-      assert.deepEqual(created, [{ fullName: student.fullName, email: student.email, company: '', role: 'estudiante' }]);
+      assert.deepEqual(created[1], { fullName: student.fullName, email: student.email, company: '', role: 'estudiante' });
       assert.match(container.querySelector('[role="alert"]').textContent, /el correo quedó pendiente/);
       await click(container.querySelector('[aria-label="Enviar enlace de acceso a Test Student"]'));
       assert.deepEqual(resent, [student.id]);
@@ -293,7 +310,7 @@ test("the Tailwind redesign preserves login, role navigation, course filtering, 
       await input(mentorDialog.querySelector('#admin-new-user-name'), 'Test Mentor');
       await input(mentorDialog.querySelector('#admin-new-user-email'), 'mentor@example.com');
       await React.act(async () => mentorDialog.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
-      assert.deepEqual(created[1], { fullName: 'Test Mentor', email: 'mentor@example.com', company: '', role: 'mentor' });
+      assert.deepEqual(created[2], { fullName: 'Test Mentor', email: 'mentor@example.com', company: '', role: 'mentor' });
       await mount(() => null, {});
     });
     await t.test('forgot password keeps the confirmation open and lets the user open Gmail in a separate tab', async (t) => {

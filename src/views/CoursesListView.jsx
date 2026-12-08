@@ -4,7 +4,8 @@ import {
   Search,
 } from "lucide-react";
 import { CourseCard, EmptyState } from "../components/ui";
-export function CoursesListView({ courses = [], onSelectCourse }) {
+import { HotmartPrograms } from "../components/HotmartPrograms";
+export function CoursesListView({ courses = [], onSelectCourse, showPaymentOffers = false }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
@@ -121,6 +122,7 @@ export function CoursesListView({ courses = [], onSelectCourse }) {
         />
       )}
       {filtered.length > 8 && <nav aria-label="Páginas de mis programas" className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[11px] text-subtle"><p>{(currentPage - 1) * 8 + 1}?{Math.min(currentPage * 8, filtered.length)} de {filtered.length} programas</p><div className="flex items-center gap-3"><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="rounded-lg border border-line bg-surface px-3 py-2 font-semibold text-brand disabled:opacity-40">Anterior</button><span aria-live="polite">{currentPage} de {totalPages}</span><button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="rounded-lg border border-line bg-surface px-3 py-2 font-semibold text-brand disabled:opacity-40">Siguiente</button></div></nav>}
+      {showPaymentOffers && <HotmartPrograms courses={courses} />}
     </section>
   );
 }

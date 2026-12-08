@@ -1,5 +1,6 @@
 import { SavedLessonDetails } from "../components/SavedLessonDetails";
 import { ContentTypeInput } from "../components/ContentTypeInput";
+import { HotmartCourseSettings } from "../components/HotmartCourseSettings";
 import "./AdminCurriculumView.css";
 import { ArrowLeft, ImagePlus, Trash2, CheckCircle2, X, RefreshCw } from "lucide-react";
 import React, { useEffect, useState, useCallback } from "react";
@@ -307,6 +308,7 @@ export function AdminCurriculumView({
               </button>
             </form>
           </article>}
+          {!mentorMode && panel === "settings" && <HotmartCourseSettings key={courseId} courseId={courseId} />}
           {panel === "module" && <article className="card">
             <h2>{editingModule ? "Editar módulo" : "Crear módulo"}</h2>
             <p className="text-xs text-subtle">Un módulo agrupa las lecciones de un mismo tema.</p>

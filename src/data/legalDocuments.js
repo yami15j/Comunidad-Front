@@ -154,6 +154,7 @@ export const legalDocuments = [
           "Supabase presta los servicios de autenticación, base de datos y almacenamiento de archivos del portal. Los proveedores de correo configurados para la plataforma permiten enviar invitaciones y enlaces de recuperación. La página también carga su tipografía desde Google Fonts.",
           "Las clases en vivo se realizan a través de Zoom. Según tu participación y la configuración de la reunión, tu nombre visible, imagen o voz pueden quedar en una grabación. Si la grabación se publica en el portal, su acceso depende de los permisos y la vigencia de cada inscripción.",
           "Algunas grabaciones se reproducen mediante Vimeo. Al conectar con Zoom, Vimeo u otros servicios externos, esos proveedores pueden recibir datos de conexión y los datos necesarios para la función que uses. Sus políticas describen cómo tratan esa información.",
+          "Si eliges comprar mediante Hotmart, introduces los datos de pago en su página. El portal usa el correo de la compra para identificar tu cuenta de estudiante y registra la referencia, el estado de la transacción y su relación con el programa para gestionar el acceso.",
         ],
       },
       {

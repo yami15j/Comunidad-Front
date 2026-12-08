@@ -34,7 +34,7 @@ function sessionCalendar(item) {
   return { day: date.toLocaleDateString("es-EC", { day: "2-digit" }), month: date.toLocaleDateString("es-EC", { month: "short" }).replace(".", ""), year: date.getFullYear() };
 }
 
-const emptyUserForm = { name: "", company: "", email: "", role: "estudiante", password: "" };
+const emptyUserForm = { name: "", company: "", email: "", role: "estudiante", password: "", sendInvitation: false };
 const invitationRoles = ["estudiante", "mentor"];
 
 export function AdminView({
@@ -196,7 +196,8 @@ export function AdminView({
   const [studentPlanFilter, setStudentPlanFilter] = useState("all");
 
   const [newStudentForm, setNewStudentForm] = useState(emptyUserForm);
-  const invitesByEmail = invitationRoles.includes(newStudentForm.role);
+  const canInvite = invitationRoles.includes(newStudentForm.role);
+  const invitesByEmail = canInvite && newStudentForm.sendInvitation;
 
   const handleCreateCourseSubmit = async (event) => {
     event.preventDefault();
@@ -385,16 +386,14 @@ export function AdminView({
       });
       setNewStudentForm(emptyUserForm);
       setShowAddStudentModal(false);
-      if (invitesByEmail) {
-        setStudentSearch("");
-        setStudentPlanFilter(newStudentForm.role);
-      }
+      setStudentSearch("");
+      setStudentPlanFilter(newStudentForm.role);
       if (created?.invitationStatus === "failed") {
         setUserActionError(`La cuenta de ${created.email} se creó, pero el correo quedó pendiente. Usa el ícono de correo para reenviarlo.`);
       } else {
         setUserActionSuccess(created?.invitationStatus === "sent"
           ? `Cuenta creada. Se envió la invitación a ${created.email}.`
-          : "Usuario creado y guardado correctamente.");
+          : "Cuenta creada. La persona puede iniciar sesión con el correo y la contraseña registrados.");
       }
     } catch (error) {
       setUserActionError(error.message || "No se pudo crear el usuario.");
@@ -405,7 +404,7 @@ export function AdminView({
 
   const openUserForm = (role) => {
     setUserActionError("");
-    setNewStudentForm({ ...emptyUserForm, role });
+    setNewStudentForm({ ...emptyUserForm, role, sendInvitation: role === "mentor" });
     setShowAddStudentModal(true);
   };
 
@@ -958,7 +957,7 @@ export function AdminView({
       </Dialog>
       {/* Modal Registrar Alumno */}
       <Dialog open={showAddStudentModal} onClose={() => { if (savingUserId !== 'new') setShowAddStudentModal(false); }} title="Registrar nuevo usuario" className="!max-w-lg [&>div:first-child]:!px-5 [&>div:first-child]:!py-3 [&>div:first-child>h2]:!text-sm [&>div:last-child]:!p-4">
-        <p className="mb-4 text-xs text-subtle">{invitesByEmail ? "La persona recibirá un enlace por correo para elegir su contraseña." : "Crea una cuenta y asigna su rol inicial."}</p>
+        <p className="mb-4 text-xs text-subtle">{invitesByEmail ? "La persona recibirá un enlace por correo para elegir su contraseña." : "La persona podrá ingresar con el correo y la contraseña que registres aquí."}</p>
         {userActionError && <p role="alert" className="mb-3 text-xs">{userActionError}</p>}
             <form
               onSubmit={handleAddStudentSubmit}
@@ -1037,12 +1036,10 @@ export function AdminView({
                   id="admin-new-user-role"
                   disabled={savingUserId === "new"}
                   value={newStudentForm.role}
-                  onChange={(e) =>
-                    setNewStudentForm({
-                      ...newStudentForm,
-                      role: e.target.value,
-                    })
-                  }
+                  onChange={(e) => {
+                    const role = e.target.value;
+                    setNewStudentForm({ ...newStudentForm, role, password: "", sendInvitation: role === "mentor" });
+                  }}
                   className="w-full [padding:10px_12px] [border-radius:var(--radius-sm)] [background:var(--bg-deep)] [border:1px_solid_var(--border-medium)] text-ink text-[13px]"
                 >
                   <option value="estudiante">Estudiante</option>
@@ -1051,9 +1048,25 @@ export function AdminView({
                 </select>
               </div>
 
-              {!invitesByEmail && <div>
+              {canInvite && <div>
+                <label htmlFor="admin-new-user-access" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
+                  Forma de acceso
+                </label>
+                <select
+                  id="admin-new-user-access"
+                  disabled={savingUserId === "new"}
+                  value={invitesByEmail ? "invitation" : "password"}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, password: "", sendInvitation: e.target.value === "invitation" })}
+                  className="w-full [padding:10px_12px] [border-radius:var(--radius-sm)] [background:var(--bg-deep)] [border:1px_solid_var(--border-medium)] text-ink text-[13px]"
+                >
+                  <option value="password">Asignar contraseña</option>
+                  <option value="invitation">Enviar invitación por correo</option>
+                </select>
+              </div>}
+
+              {!invitesByEmail && <div className={canInvite ? "sm:col-span-2" : undefined}>
                 <label htmlFor="admin-new-user-password" className="text-[12px] font-bold text-subtle uppercase block [margin-bottom:6px]">
-                  Contraseña temporal
+                  Contraseña inicial
                 </label>
                 <input
                   type="password"

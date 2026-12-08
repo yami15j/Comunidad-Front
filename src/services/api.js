@@ -99,6 +99,17 @@ export function hasSession() {
 }
 
 export const api = {
+  hotmart: {
+    catalog: (options) => request("/payments/hotmart/catalog", options),
+    configuration: (courseId, options) =>
+      request("/admin/courses/" + encodeURIComponent(courseId) + "/hotmart", options),
+    save: (courseId, input, options = {}) =>
+      request("/admin/courses/" + encodeURIComponent(courseId) + "/hotmart", {
+        ...options,
+        method: "PUT",
+        body: JSON.stringify(input),
+      }),
+  },
   forums: {
     list: options => request('/forums/threads',options),
     create: (input,options={}) => request('/forums/threads',{...options,method:'POST',body:JSON.stringify(input)}),

@@ -1303,6 +1303,7 @@ export function App() {
             <CoursesListView
               courses={courses}
               onSelectCourse={handleSelectCourse}
+              showPaymentOffers={currentRole === "student"}
             />
           )}
 
